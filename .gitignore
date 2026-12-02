@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+server/node_modules/
+
+# Environment variables & device secrets (keep keys out of git)
+.env
+.env.local
+.env.*.local
+!.env.example
+secrets.h
+esp32/**/secrets.h
+
+# Build outputs
+dist/
+build/
+
+# Logs & OS files
+*.log
+.DS_Store

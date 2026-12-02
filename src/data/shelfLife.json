@@ -1,0 +1,43 @@
+{
+  "_note": "Approximate default fridge shelf life in days for common Indian household foods. Editable by the user in the item dialog.",
+  "defaultDays": 5,
+  "defaultCategory": "Pantry",
+  "categories": [
+    "Fruits & Vegetables",
+    "Dairy & Eggs",
+    "Drinks",
+    "Meat & Seafood",
+    "Cooked & Leftovers",
+    "Pantry"
+  ],
+  "items": {
+    "tomato": { "days": 7, "category": "Fruits & Vegetables", "emoji": "🍅", "approximate": true, "editable": true },
+    "onion": { "days": 21, "category": "Fruits & Vegetables", "emoji": "🧅", "approximate": true, "editable": true },
+    "potato": { "days": 21, "category": "Fruits & Vegetables", "emoji": "🥔", "approximate": true, "editable": true },
+    "spinach": { "days": 4, "category": "Fruits & Vegetables", "emoji": "🥬", "approximate": true, "editable": true },
+    "coriander": { "days": 5, "category": "Fruits & Vegetables", "emoji": "🌿", "approximate": true, "editable": true },
+    "curry leaves": { "days": 10, "category": "Fruits & Vegetables", "emoji": "🍃", "approximate": true, "editable": true },
+    "cauliflower": { "days": 7, "category": "Fruits & Vegetables", "emoji": "🥦", "approximate": true, "editable": true },
+    "broccoli": { "days": 6, "category": "Fruits & Vegetables", "emoji": "🥦", "approximate": true, "editable": true },
+    "brinjal": { "days": 6, "category": "Fruits & Vegetables", "emoji": "🍆", "approximate": true, "editable": true },
+    "carrot": { "days": 14, "category": "Fruits & Vegetables", "emoji": "🥕", "approximate": true, "editable": true },
+    "capsicum": { "days": 7, "category": "Fruits & Vegetables", "emoji": "🫑", "approximate": true, "editable": true },
+    "lemon": { "days": 21, "category": "Fruits & Vegetables", "emoji": "🍋", "approximate": true, "editable": true },
+    "banana": { "days": 5, "category": "Fruits & Vegetables", "emoji": "🍌", "approximate": true, "editable": true },
+    "mango": { "days": 6, "category": "Fruits & Vegetables", "emoji": "🥭", "approximate": true, "editable": true },
+    "apple": { "days": 21, "category": "Fruits & Vegetables", "emoji": "🍎", "approximate": true, "editable": true },
+    "grapes": { "days": 7, "category": "Fruits & Vegetables", "emoji": "🍇", "approximate": true, "editable": true },
+    "milk": { "days": 4, "category": "Dairy & Eggs", "emoji": "🥛", "approximate": true, "editable": true },
+    "curd": { "days": 7, "category": "Dairy & Eggs", "emoji": "🥣", "approximate": true, "editable": true },
+    "paneer": { "days": 5, "category": "Dairy & Eggs", "emoji": "🧀", "approximate": true, "editable": true },
+    "eggs": { "days": 21, "category": "Dairy & Eggs", "emoji": "🥚", "approximate": true, "editable": true },
+    "butter": { "days": 30, "category": "Dairy & Eggs", "emoji": "🧈", "approximate": true, "editable": true },
+    "cooked rice": { "days": 3, "category": "Cooked & Leftovers", "emoji": "🍚", "approximate": true, "editable": true },
+    "cooked dal": { "days": 3, "category": "Cooked & Leftovers", "emoji": "🍲", "approximate": true, "editable": true },
+    "chapati dough": { "days": 2, "category": "Cooked & Leftovers", "emoji": "🫓", "approximate": true, "editable": true },
+    "idli/dosa batter": { "days": 5, "category": "Cooked & Leftovers", "emoji": "🥞", "approximate": true, "editable": true },
+    "pickles": { "days": 180, "category": "Pantry", "emoji": "🫙", "approximate": true, "editable": true },
+    "bread": { "days": 6, "category": "Pantry", "emoji": "🍞", "approximate": true, "editable": true },
+    "cheese": { "days": 21, "category": "Dairy & Eggs", "emoji": "🧀", "approximate": true, "editable": true }
+  }
+}
