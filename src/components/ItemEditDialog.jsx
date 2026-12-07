@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import { addDaysToYMD, lookupShelfLife } from '../lib/db.js';
 import { getDaysLeft } from '../lib/freshness.js';
+import shelfLifeData from '../data/shelfLife.json';
 
 function todayYMD() {
   const d = new Date();
@@ -10,32 +12,53 @@ function todayYMD() {
   return `${y}-${m}-${day}`;
 }
 
+const COMMON_FOODS = Object.entries(shelfLifeData.items).map(([key, info]) => ({
+  key,
+  label: key.replace(/\b\w/g, (c) => c.toUpperCase()),
+  ...info,
+}));
+
 export default function ItemEditDialog({
   item,
   open,
   onCancel,
   onSave,
+  onRemove,
   saving = false,
 }) {
   const [name, setName] = useState('');
+  const [category, setCategory] = useState('Pantry');
+  const [emoji, setEmoji] = useState('🥗');
   const [location, setLocation] = useState('Fridge');
   const [entryDate, setEntryDate] = useState(todayYMD());
   const [expiryDate, setExpiryDate] = useState('');
   const [trackExpiry, setTrackExpiry] = useState(true);
+  const [showFoodPicker, setShowFoodPicker] = useState(false);
 
   useEffect(() => {
     if (!item || !open) return;
     const defaults = lookupShelfLife(item.name);
     const initialEntry = item.entryDate || todayYMD();
-    const days = Number(item.shelfLifeDays ?? item.estimatedShelfLifeDays ?? defaults.days ?? 5);
+    const days = Number(
+      item.shelfLifeDays ?? item.estimatedShelfLifeDays ?? defaults.days ?? 5
+    );
     const initialExpiry = item.expiryDate || addDaysToYMD(initialEntry, days);
 
     setName(item.name || '');
+    setCategory(item.category || defaults.category || 'Pantry');
+    setEmoji(item.emoji || defaults.emoji || '🥗');
     setLocation(item.location || 'Fridge');
     setEntryDate(initialEntry);
     setExpiryDate(initialExpiry);
     setTrackExpiry(item.expiryDate !== null);
+    setShowFoodPicker(false);
   }, [item, open]);
+
+  const matchingFoods = useMemo(() => {
+    const q = name.trim().toLowerCase();
+    if (!q) return COMMON_FOODS.slice(0, 8);
+    return COMMON_FOODS.filter((f) => f.key.includes(q)).slice(0, 8);
+  }, [name]);
 
   if (!open || !item) return null;
 
@@ -58,6 +81,14 @@ export default function ItemEditDialog({
     }
   }
 
+  function handlePickCommonFood(food) {
+    setName(food.label);
+    setCategory(food.category);
+    setEmoji(food.emoji);
+    setExpiryDate(addDaysToYMD(entryDate, food.days));
+    setShowFoodPicker(false);
+  }
+
   function handleSave(e) {
     e.preventDefault();
     const cleanName = name.trim() || item.name || 'Food item';
@@ -75,12 +106,13 @@ export default function ItemEditDialog({
     onSave({
       ...item,
       name: cleanName,
-      category: item.category || defaults.category,
-      emoji: item.emoji || defaults.emoji,
+      category: category || defaults.category,
+      emoji: emoji || defaults.emoji,
       location,
       entryDate,
       expiryDate: trackExpiry ? expiryDate : null,
       shelfLifeDays,
+      confirmed: true,
     });
   }
 
@@ -92,7 +124,7 @@ export default function ItemEditDialog({
       <form
         onSubmit={handleSave}
         onClick={(e) => e.stopPropagation()}
-        className="rs-slide-up w-full max-w-sm rounded-[30px] bg-white p-6 shadow-[0_20px_50px_rgba(16,32,52,0.28)]"
+        className="rs-slide-up max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-[30px] bg-white p-6 shadow-[0_20px_50px_rgba(16,32,52,0.28)]"
       >
         {/* Top row: squircle thumbnail + underlined editable name */}
         <div className="flex items-center gap-4">
@@ -105,7 +137,7 @@ export default function ItemEditDialog({
               />
             ) : (
               <span className="text-3xl" aria-hidden="true">
-                {item.emoji || '🥗'}
+                {emoji || '🥗'}
               </span>
             )}
           </div>
@@ -117,15 +149,79 @@ export default function ItemEditDialog({
               id="edit-item-name"
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Item name"
+              onFocus={() => setShowFoodPicker(true)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setName(val);
+                setShowFoodPicker(true);
+                const match = shelfLifeData.items[val.trim().toLowerCase()];
+                if (match) {
+                  setCategory(match.category);
+                  setEmoji(match.emoji);
+                  setExpiryDate(addDaysToYMD(entryDate, match.days));
+                }
+              }}
+              placeholder="Search or type item name"
               className="w-full border-b border-[#9AA4B2] bg-transparent pb-1.5 text-lg font-medium text-[#16181D] focus:border-[#4C8DF6] focus:outline-none"
             />
           </div>
         </div>
 
+        {/* Searchable list of common foods from shelfLife.json */}
+        {showFoodPicker && matchingFoods.length > 0 && (
+          <div className="mt-3 rounded-2xl bg-[#F4F4F6] p-2.5">
+            <div className="mb-1.5 flex items-center justify-between px-1">
+              <span className="text-[11px] font-semibold text-[#5B6472]">
+                Quick pick from common foods
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowFoodPicker(false)}
+                className="text-[11px] font-semibold text-[#4C8DF6]"
+              >
+                Hide
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {matchingFoods.map((food) => (
+                <button
+                  key={food.key}
+                  type="button"
+                  onClick={() => handlePickCommonFood(food)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#16181D] shadow-xs hover:bg-[#E8E8EB]"
+                >
+                  <span>{food.emoji}</span>
+                  <span>{food.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Form rows */}
-        <div className="mt-6 space-y-5">
+        <div className="mt-5 space-y-4">
+          {/* Category */}
+          <div>
+            <label
+              htmlFor="edit-item-category"
+              className="block text-xs font-medium text-[#6B7280]"
+            >
+              Category
+            </label>
+            <select
+              id="edit-item-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="mt-1 w-full cursor-pointer bg-transparent text-base font-medium text-[#16181D] focus:outline-none"
+            >
+              {shelfLifeData.categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {/* Location */}
           <div>
             <label
@@ -211,20 +307,31 @@ export default function ItemEditDialog({
           </div>
         </div>
 
-        {/* Cancel / Save pill buttons */}
-        <div className="mt-7 flex items-center justify-center gap-3">
+        {/* Cancel / Save (+ optional Remove from batch) */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+          {onRemove && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onRemove}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-[#FBE0E0] px-4 py-2 text-xs font-semibold text-[#B42318] transition hover:brightness-95"
+            >
+              <Trash2 size={14} />
+              Remove
+            </button>
+          )}
           <button
             type="button"
             disabled={saving}
             onClick={onCancel}
-            className="rs-pill-btn cursor-pointer px-7 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
+            className="rs-pill-btn cursor-pointer px-6 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="rs-pill-btn cursor-pointer px-8 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:opacity-50"
+            className="rs-pill-btn cursor-pointer px-7 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>

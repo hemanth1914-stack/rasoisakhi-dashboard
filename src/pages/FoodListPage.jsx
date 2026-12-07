@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Camera, Plus } from 'lucide-react';
 import {
+  addItems,
   addToShopping,
   deleteItems,
   subscribeItems,
@@ -10,16 +12,17 @@ import { computeFreshness, getDaysLeft } from '../lib/freshness.js';
 import FoodTile from '../components/FoodTile.jsx';
 import SelectionActionBar from '../components/SelectionActionBar.jsx';
 import ItemEditDialog from '../components/ItemEditDialog.jsx';
-import CheckItemsPopup from '../components/CheckItemsPopup.jsx';
 import RecipeResultsPage from '../pages/RecipeResultsPage.jsx';
 
-const DEMO_POPUP_ITEMS = [
-  { name: 'Tomato', category: 'Fruits & Vegetables', emoji: '🍅', shelfLifeDays: 7 },
-  { name: 'Paneer', category: 'Dairy & Eggs', emoji: '🧀', shelfLifeDays: 5 },
-  { name: 'Coriander', category: 'Fruits & Vegetables', emoji: '🌿', shelfLifeDays: 5 },
-];
+function todayYMD() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
-export default function FoodListPage() {
+export default function FoodListPage({ onOpenScan }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [readings, setReadings] = useState(null);
@@ -27,7 +30,7 @@ export default function FoodListPage() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [editingItem, setEditingItem] = useState(null);
-  const [testPopupOpen, setTestPopupOpen] = useState(false);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [recipeSearch, setRecipeSearch] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -53,10 +56,10 @@ export default function FoodListPage() {
 
   const sortedItems = useMemo(() => {
     const copy = [...items];
-    if (sortBy === 'recent') {
-      return copy.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    }
-    return copy.sort((a, b) => {
+    copy.sort((a, b) => {
+      if (sortBy === 'recent') {
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      }
       const da = getDaysLeft(a.expiryDate);
       const db = getDaysLeft(b.expiryDate);
       if (da === null && db === null) return 0;
@@ -64,6 +67,7 @@ export default function FoodListPage() {
       if (db === null) return -1;
       return da - db;
     });
+    return copy;
   }, [items, sortBy]);
 
   const selectedItems = useMemo(
@@ -148,6 +152,22 @@ export default function FoodListPage() {
     }
   }
 
+  async function handleSaveNewManualItem(newItem) {
+    setBusy(true);
+    try {
+      await addItems({
+        ...newItem,
+        source: 'manual',
+      });
+      setAddDialogOpen(false);
+      setToast(`Added ${newItem.name} to your fridge.`);
+    } catch (err) {
+      setToast(err?.message || 'Could not add item.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (recipeSearch) {
     return (
       <RecipeResultsPage
@@ -158,9 +178,18 @@ export default function FoodListPage() {
     );
   }
 
+  const blankManualItem = {
+    name: '',
+    category: 'Fruits & Vegetables',
+    emoji: '🥗',
+    location: 'Fridge',
+    entryDate: todayYMD(),
+    shelfLifeDays: 5,
+  };
+
   return (
     <div className="space-y-3">
-      {/* Top controls bar: Sort + Test Popup + Select */}
+      {/* Top controls bar: Sort + What can I cook + Add item + Select */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-2">
           <label htmlFor="food-sort" className="sr-only">
@@ -183,7 +212,7 @@ export default function FoodListPage() {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {items.length > 0 && (
             <button
               type="button"
@@ -201,10 +230,11 @@ export default function FoodListPage() {
 
           <button
             type="button"
-            onClick={() => setTestPopupOpen(true)}
-            className="rs-pill-btn cursor-pointer px-3.5 py-2 text-xs text-[#4C8DF6] shadow-sm transition hover:brightness-95"
+            onClick={() => setAddDialogOpen(true)}
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full bg-[#4C8DF6] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-105"
           >
-            Test Check Popup
+            <Plus size={14} />
+            Add item
           </button>
 
           {items.length > 0 && (
@@ -228,13 +258,31 @@ export default function FoodListPage() {
             </p>
           </div>
         ) : sortedItems.length === 0 ? (
-          <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[22px] bg-[#F4F4F6]/90 p-8 text-center">
+          <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[22px] bg-[#F4F4F6]/95 p-8 text-center">
             <span className="text-4xl" aria-hidden="true">
               🥗
             </span>
             <p className="mt-3 text-base font-semibold text-[#16181D]">
-              Your list is empty. Scan an item to begin.
+              Your fridge list is empty. Scan an item or add one manually.
             </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={onOpenScan}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-[#4C8DF6] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
+              >
+                <Camera size={16} />
+                Scan item
+              </button>
+              <button
+                type="button"
+                onClick={() => setAddDialogOpen(true)}
+                className="rs-pill-btn inline-flex cursor-pointer items-center gap-1.5 px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
+              >
+                <Plus size={16} />
+                Add item
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-3.5 md:grid-cols-5 md:gap-5">
@@ -288,7 +336,7 @@ export default function FoodListPage() {
         />
       )}
 
-      {/* Item Edit Dialog (06 reference) */}
+      {/* Item Edit Dialog (existing item) */}
       <ItemEditDialog
         item={editingItem}
         open={Boolean(editingItem)}
@@ -297,18 +345,13 @@ export default function FoodListPage() {
         onSave={handleSaveEditedItem}
       />
 
-      {/* Temporary Check Items Popup tester (3 demo items) */}
-      <CheckItemsPopup
-        open={testPopupOpen}
-        items={DEMO_POPUP_ITEMS}
-        onClose={() => setTestPopupOpen(false)}
-        onGoToFoodList={() => {
-          setTestPopupOpen(false);
-          setToast('Saved 3 items to Food List.');
-        }}
-        onAddedToShopping={(count) =>
-          setToast(`Added ${count} item${count === 1 ? '' : 's'} to shopping list.`)
-        }
+      {/* Manual Add Item Dialog */}
+      <ItemEditDialog
+        item={blankManualItem}
+        open={addDialogOpen}
+        saving={busy}
+        onCancel={() => !busy && setAddDialogOpen(false)}
+        onSave={handleSaveNewManualItem}
       />
 
       {/* Delete confirmation modal */}
@@ -339,7 +382,7 @@ export default function FoodListPage() {
                 type="button"
                 disabled={busy}
                 onClick={handleConfirmDelete}
-                className="cursor-pointer rounded-full bg-[#D92D20] px-5 py-2 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-50"
+                className="min-h-[44px] cursor-pointer rounded-full bg-[#D92D20] px-5 py-2 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-50"
               >
                 {busy ? 'Deleting…' : 'Delete'}
               </button>

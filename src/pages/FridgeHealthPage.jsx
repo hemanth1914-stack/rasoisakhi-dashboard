@@ -30,7 +30,6 @@ import {
   computeFreshness,
   getDaysLeft,
 } from '../lib/freshness.js';
-import { clearDemoData, loadDemoData } from '../data/demoData.js';
 
 const ONLINE_WINDOW_MS = 2 * 60 * 1000; // 2 minutes
 const TEMP_ALERT_C = 5;
@@ -53,7 +52,7 @@ function SensorLineChart({ title, data, dataKey, unit, strokeColor }) {
       </div>
       {data.length === 0 ? (
         <p className="py-8 text-center text-xs text-[#6B7280]">
-          No 24-hour history yet.
+          No data yet. Readings from your ESP32 will appear here.
         </p>
       ) : (
         <div className="h-44 w-full">
@@ -102,9 +101,6 @@ export default function FridgeHealthPage() {
   const [history, setHistory] = useState([]);
   const [items, setItems] = useState([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [busy, setBusy] = useState(false);
-  const [statusMsg, setStatusMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     const unsubLatest = subscribeLatestReadings(setReadings);
@@ -130,7 +126,7 @@ export default function FridgeHealthPage() {
   }, [readings]);
 
   const gasChangeLabel = useMemo(() => {
-    if (gasRatio === null) return '—';
+    if (gasRatio === null) return 'No data yet';
     const pct = Math.round((gasRatio - 1) * 100);
     if (pct > 0) return `+${pct}% vs base`;
     if (pct < 0) return `${pct}% vs base`;
@@ -151,7 +147,6 @@ export default function FridgeHealthPage() {
   const alerts = useMemo(() => {
     const list = [];
 
-    // 1. Expiring / expired items
     const urgentItems = items.filter((it) => {
       const d = getDaysLeft(it.expiryDate);
       return d !== null && d <= 2;
@@ -170,7 +165,6 @@ export default function FridgeHealthPage() {
       });
     }
 
-    // 2. Temperature above 5 C for > 10 minutes
     const recent10m = history.filter(
       (pt) => pt.updatedAt && nowMs - pt.updatedAt <= TEMP_ALERT_DURATION_MS
     );
@@ -186,7 +180,6 @@ export default function FridgeHealthPage() {
       });
     }
 
-    // 3. Gas level above warning constant
     if (gasRatio !== null && gasRatio >= GAS_RISE_WARN) {
       const isSpoil = gasRatio >= GAS_RISE_SPOIL;
       list.push({
@@ -212,37 +205,9 @@ export default function FridgeHealthPage() {
     [history]
   );
 
-  async function handleLoadDemo() {
-    setBusy(true);
-    setStatusMsg('');
-    setErrorMsg('');
-    try {
-      const count = await loadDemoData();
-      setStatusMsg(`Loaded ${count} sample items and live ESP32 demo readings.`);
-    } catch (err) {
-      setErrorMsg(err?.message || 'Failed to load demo data.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleClearDemo() {
-    setBusy(true);
-    setStatusMsg('');
-    setErrorMsg('');
-    try {
-      await clearDemoData();
-      setStatusMsg('Cleared demo items and sensor readings from Firebase.');
-    } catch (err) {
-      setErrorMsg(err?.message || 'Failed to clear demo data.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <div className="space-y-4">
-      {/* Header + Device Online/Offline Badge + Demo Controls */}
+      {/* Header + Device Online/Offline Badge + 4 Live Cards */}
       <section className="rs-card p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -262,7 +227,9 @@ export default function FridgeHealthPage() {
             {isOnline ? <Wifi size={14} /> : <WifiOff size={14} />}
             {isOnline
               ? 'Device online'
-              : `Device offline · Last seen ${formatTimeShort(readings?.updatedAt)}`}
+              : readings?.updatedAt
+              ? `Device offline · Last seen ${formatTimeShort(readings.updatedAt)}`
+              : 'Device offline'}
           </span>
         </div>
 
@@ -273,8 +240,8 @@ export default function FridgeHealthPage() {
               <Scale size={14} className="text-[#4C8DF6]" />
               Shelf weight
             </div>
-            <div className="mt-1.5 text-xl font-bold text-[#16181D]">
-              {readings?.weightG !== undefined ? `${readings.weightG} g` : '—'}
+            <div className="mt-1.5 text-lg font-bold text-[#16181D] sm:text-xl">
+              {readings?.weightG !== undefined ? `${readings.weightG} g` : 'No data yet'}
             </div>
           </div>
 
@@ -283,8 +250,8 @@ export default function FridgeHealthPage() {
               <Thermometer size={14} className="text-[#F28C28]" />
               Temperature
             </div>
-            <div className="mt-1.5 text-xl font-bold text-[#16181D]">
-              {readings?.tempC !== undefined ? `${readings.tempC} °C` : '—'}
+            <div className="mt-1.5 text-lg font-bold text-[#16181D] sm:text-xl">
+              {readings?.tempC !== undefined ? `${readings.tempC} °C` : 'No data yet'}
             </div>
           </div>
 
@@ -293,10 +260,10 @@ export default function FridgeHealthPage() {
               <Droplets size={14} className="text-[#4C8DF6]" />
               Humidity
             </div>
-            <div className="mt-1.5 text-xl font-bold text-[#16181D]">
+            <div className="mt-1.5 text-lg font-bold text-[#16181D] sm:text-xl">
               {readings?.humidityPct !== undefined
                 ? `${readings.humidityPct}%`
-                : '—'}
+                : 'No data yet'}
             </div>
           </div>
 
@@ -317,26 +284,32 @@ export default function FridgeHealthPage() {
         <h2 className="text-base font-bold text-[#16181D]">
           Freshness summary
         </h2>
-        <div className="mt-3 grid grid-cols-3 gap-3">
-          <div className="rounded-2xl bg-[#DDF0E4] p-3.5 text-center">
-            <div className="text-2xl font-bold text-[#1D6B3A]">
-              {freshnessSummary.fresh}
+        {items.length === 0 ? (
+          <p className="mt-2 rounded-2xl bg-white p-3.5 text-sm text-[#5B6472]">
+            No food items tracked yet. Scan or add items on the Food List tab.
+          </p>
+        ) : (
+          <div className="mt-3 grid grid-cols-3 gap-3">
+            <div className="rounded-2xl bg-[#DDF0E4] p-3.5 text-center">
+              <div className="text-2xl font-bold text-[#1D6B3A]">
+                {freshnessSummary.fresh}
+              </div>
+              <div className="text-xs font-semibold text-[#1D6B3A]">Fresh</div>
             </div>
-            <div className="text-xs font-semibold text-[#1D6B3A]">Fresh</div>
-          </div>
-          <div className="rounded-2xl bg-[#FCE7D6] p-3.5 text-center">
-            <div className="text-2xl font-bold text-[#9A4A0B]">
-              {freshnessSummary['use-soon']}
+            <div className="rounded-2xl bg-[#FCE7D6] p-3.5 text-center">
+              <div className="text-2xl font-bold text-[#9A4A0B]">
+                {freshnessSummary['use-soon']}
+              </div>
+              <div className="text-xs font-semibold text-[#9A4A0B]">Use soon</div>
             </div>
-            <div className="text-xs font-semibold text-[#9A4A0B]">Use soon</div>
-          </div>
-          <div className="rounded-2xl bg-[#FBE0E0] p-3.5 text-center">
-            <div className="text-2xl font-bold text-[#B42318]">
-              {freshnessSummary.spoiling}
+            <div className="rounded-2xl bg-[#FBE0E0] p-3.5 text-center">
+              <div className="text-2xl font-bold text-[#B42318]">
+                {freshnessSummary.spoiling}
+              </div>
+              <div className="text-xs font-semibold text-[#B42318]">Spoiling</div>
             </div>
-            <div className="text-xs font-semibold text-[#B42318]">Spoiling</div>
           </div>
-        </div>
+        )}
 
         <h2 className="mt-6 text-base font-bold text-[#16181D]">Alerts</h2>
         {alerts.length === 0 ? (
@@ -392,7 +365,7 @@ export default function FridgeHealthPage() {
         </div>
       </section>
 
-      {/* Calibration Info Card + Demo Data Buttons */}
+      {/* Calibration Info Card */}
       <section className="rs-card p-5 sm:p-7">
         <div className="flex items-center gap-2">
           <SlidersHorizontal size={18} className="text-[#4C8DF6]" />
@@ -409,7 +382,7 @@ export default function FridgeHealthPage() {
                 ? `${readings.gasBaseline} (warn at ${(
                     readings.gasBaseline * GAS_RISE_WARN
                   ).toFixed(0)})`
-                : 'Waiting for baseline reading'}
+                : 'No data yet'}
             </div>
           </div>
 
@@ -430,33 +403,6 @@ export default function FridgeHealthPage() {
             Firebase is not configured yet. Add your values to <code>.env</code>{' '}
             and restart <code>npm run dev:all</code>.
           </div>
-        )}
-
-        <div className="mt-5 flex flex-wrap gap-3">
-          <button
-            type="button"
-            disabled={busy || !isFirebaseConfigured}
-            onClick={handleLoadDemo}
-            className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busy ? 'Working…' : 'Load demo data'}
-          </button>
-
-          <button
-            type="button"
-            disabled={busy || !isFirebaseConfigured}
-            onClick={handleClearDemo}
-            className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#B42318] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Clear demo data
-          </button>
-        </div>
-
-        {statusMsg && (
-          <p className="mt-3 text-sm font-medium text-[#1D6B3A]">{statusMsg}</p>
-        )}
-        {errorMsg && (
-          <p className="mt-3 text-sm font-medium text-[#B42318]">{errorMsg}</p>
         )}
       </section>
     </div>

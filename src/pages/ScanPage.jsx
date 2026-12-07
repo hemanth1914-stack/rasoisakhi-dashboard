@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, ClipboardPaste, ImagePlus, RefreshCw, Video, X } from 'lucide-react';
+import { Bug, Camera, ClipboardPaste, ImagePlus, RefreshCw, Video, X } from 'lucide-react';
 import {
   cropThumbnailFromBox,
   preparePhotoForIdentify,
 } from '../lib/imageUtils.js';
+import { auth } from '../lib/firebase.js';
 import CheckItemsPopup from '../components/CheckItemsPopup.jsx';
 
 export default function ScanPage({ onGoToFoodList }) {
@@ -19,6 +20,17 @@ export default function ScanPage({ onGoToFoodList }) {
   const [foundItems, setFoundItems] = useState([]);
   const [popupOpen, setPopupOpen] = useState(false);
   const [toast, setToast] = useState('');
+
+  // Debug mode (off by default)
+  const [debugMode, setDebugMode] = useState(false);
+  const [debugInfo, setDebugInfo] = useState({
+    imageSize: '',
+    httpStatus: '',
+    rawJson: '',
+    error: '',
+    savePath: '',
+    saveResult: '',
+  });
 
   useEffect(() => {
     return () => stopLiveCamera();
@@ -42,7 +54,7 @@ export default function ScanPage({ onGoToFoodList }) {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(''), 2800);
+    const t = setTimeout(() => setToast(''), 3000);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -160,12 +172,37 @@ export default function ScanPage({ onGoToFoodList }) {
     setIdentifying(true);
     setErrorMsg('');
 
+    const sizeLabel = `${prepared.width}x${prepared.height} (${Math.round(
+      prepared.byteSize / 1024
+    )} KB)`;
+
+    if (debugMode) {
+      console.log('[Scan Debug] Prepared image:', sizeLabel);
+    }
+    setDebugInfo({
+      imageSize: sizeLabel,
+      httpStatus: 'Sending…',
+      rawJson: '',
+      error: '',
+      savePath: '',
+      saveResult: '',
+    });
+
     try {
+      const currentUser = auth?.currentUser;
+      const idToken = currentUser ? await currentUser.getIdToken() : null;
+      if (!idToken) {
+        throw new Error('Please log in again.');
+      }
+
       let response;
       try {
         response = await fetch('/api/identify', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
           body: JSON.stringify({
             imageBase64: prepared.base64,
             mimeType: 'image/jpeg',
@@ -173,22 +210,41 @@ export default function ScanPage({ onGoToFoodList }) {
         });
       } catch {
         throw new Error(
-          'Network problem: could not reach the server. Make sure "npm run dev:all" is running.'
+          'Network problem: could not reach the server. Check your internet or make sure "npm run dev:all" is running.'
         );
       }
 
       const data = await response.json().catch(() => ({}));
+      const statusText = `${response.status} ${response.statusText || ''}`.trim();
+      const rawJsonText =
+        data?.rawJson || JSON.stringify(data?.items ?? data, null, 2);
+
+      if (debugMode) {
+        console.log('[Scan Debug] /api/identify HTTP status:', statusText);
+        console.log('[Scan Debug] Gemini raw JSON:', rawJsonText);
+      }
+
+      setDebugInfo((prev) => ({
+        ...prev,
+        httpStatus: statusText,
+        rawJson: rawJsonText,
+      }));
+
+      if (response.status === 401) {
+        throw new Error(data?.error || 'Please log in again.');
+      }
       if (!response.ok) {
         throw new Error(
-          data?.error || `Server problem (HTTP ${response.status}). Please retry.`
+          data?.error || `Server error (HTTP ${response.status}). Please retry.`
         );
       }
 
       const rawItems = Array.isArray(data?.items) ? data.items : [];
       if (rawItems.length === 0) {
-        setErrorMsg(
-          'No food items were found in that photo. Try getting closer with better lighting.'
-        );
+        const msg =
+          'No food items were found in that photo. Try getting closer with better lighting.';
+        setErrorMsg(msg);
+        setDebugInfo((prev) => ({ ...prev, error: msg }));
         return;
       }
 
@@ -197,18 +253,16 @@ export default function ScanPage({ onGoToFoodList }) {
           const thumbnail = await cropThumbnailFromBox(
             prepared.dataUrl,
             item.box_2d,
-            96
+            112
           );
           const confidence =
             typeof item.confidence === 'number' ? item.confidence : 1;
           return {
-            name:
-              confidence < 0.5 && !item.name
-                ? 'Not sure'
-                : item.name || 'Not sure',
+            name: item.name || 'Food item',
             category: item.category,
             emoji: item.emoji || '🥗',
             confidence,
+            confirmed: confidence >= 0.6,
             estimatedShelfLifeDays: item.estimatedShelfLifeDays,
             thumbnail,
             source: 'camera',
@@ -216,10 +270,22 @@ export default function ScanPage({ onGoToFoodList }) {
         })
       );
 
+      if (debugMode) {
+        console.log(
+          '[Scan Debug] Cropped items ready for CheckItemsPopup:',
+          enriched.map((i) => ({ name: i.name, confidence: i.confidence, thumbLen: i.thumbnail?.length }))
+        );
+      }
+
       setFoundItems(enriched);
       setPopupOpen(true);
     } catch (err) {
-      setErrorMsg(err?.message || 'Something went wrong while identifying food.');
+      const msg = err?.message || 'Something went wrong while identifying food.';
+      if (debugMode) {
+        console.error('[Scan Debug] Identify error:', msg);
+      }
+      setErrorMsg(msg);
+      setDebugInfo((prev) => ({ ...prev, error: msg }));
     } finally {
       setIdentifying(false);
     }
@@ -228,7 +294,23 @@ export default function ScanPage({ onGoToFoodList }) {
   return (
     <div className="space-y-4">
       <section className="rs-card p-6 text-center sm:p-8">
-        <h1 className="text-2xl font-bold text-[#16181D]">Scan Food</h1>
+        <div className="flex items-center justify-between gap-2">
+          <div className="w-16" aria-hidden="true" />
+          <h1 className="text-2xl font-bold text-[#16181D]">Scan Food</h1>
+          <button
+            type="button"
+            onClick={() => setDebugMode((v) => !v)}
+            aria-pressed={debugMode}
+            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+              debugMode
+                ? 'bg-[#4C8DF6] text-white'
+                : 'bg-[#E8E8EB] text-[#4A5568]'
+            }`}
+          >
+            <Bug size={14} />
+            Debug
+          </button>
+        </div>
         <p className="mt-1 text-sm text-[#5B6472]">
           Snap a photo of groceries or leftovers and Rasoi-Sakhi will identify them.
         </p>
@@ -265,14 +347,14 @@ export default function ScanPage({ onGoToFoodList }) {
                 type="button"
                 onClick={captureFromLiveVideo}
                 disabled={identifying}
-                className="cursor-pointer rounded-full bg-[#4C8DF6] px-6 py-2 text-sm font-semibold text-white transition hover:brightness-105"
+                className="min-h-[44px] cursor-pointer rounded-full bg-[#4C8DF6] px-6 py-2 text-sm font-semibold text-white transition hover:brightness-105"
               >
                 Capture
               </button>
               <button
                 type="button"
                 onClick={stopLiveCamera}
-                className="flex cursor-pointer items-center gap-1 rounded-full bg-[#3A414C] px-4 py-2 text-sm font-semibold text-white"
+                className="flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full bg-[#3A414C] px-4 py-2 text-sm font-semibold text-white"
               >
                 <X size={16} />
                 Close
@@ -348,11 +430,47 @@ export default function ScanPage({ onGoToFoodList }) {
                 type="button"
                 disabled={identifying}
                 onClick={() => identifyPhoto(lastPrepared)}
-                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#16181D] shadow-sm transition hover:brightness-95"
+                className="mt-3 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#16181D] shadow-sm transition hover:brightness-95"
               >
                 <RefreshCw size={13} />
                 Retry
               </button>
+            )}
+          </div>
+        )}
+
+        {/* Debug Panel */}
+        {debugMode && (
+          <div className="mt-5 space-y-2 rounded-2xl bg-[#16181D] p-4 text-left text-xs text-[#E8E8EB]">
+            <div className="font-bold text-[#4C8DF6]">Scan Debug Log</div>
+            <div>
+              <span className="text-[#9AA4B2]">Image sent:</span>{' '}
+              {debugInfo.imageSize || '—'}
+            </div>
+            <div>
+              <span className="text-[#9AA4B2]">/api/identify HTTP:</span>{' '}
+              {debugInfo.httpStatus || '—'}
+            </div>
+            <div>
+              <span className="text-[#9AA4B2]">Firebase path:</span>{' '}
+              {debugInfo.savePath || (auth?.currentUser ? `/users/${auth.currentUser.uid}/items` : 'Not logged in')}
+            </div>
+            <div>
+              <span className="text-[#9AA4B2]">Save result:</span>{' '}
+              {debugInfo.saveResult || '—'}
+            </div>
+            {debugInfo.error && (
+              <div className="text-[#FCA5A5]">
+                <span className="text-[#9AA4B2]">Error:</span> {debugInfo.error}
+              </div>
+            )}
+            {debugInfo.rawJson && (
+              <div>
+                <div className="text-[#9AA4B2]">Gemini raw JSON:</div>
+                <pre className="mt-1 max-h-40 overflow-auto rounded-xl bg-black/40 p-2 text-[11px]">
+                  {debugInfo.rawJson}
+                </pre>
+              </div>
             )}
           </div>
         )}
@@ -371,6 +489,16 @@ export default function ScanPage({ onGoToFoodList }) {
         open={popupOpen}
         items={foundItems}
         onClose={() => setPopupOpen(false)}
+        onSaveDebug={(path, result) => {
+          if (debugMode) {
+            console.log('[Scan Debug] Firebase save:', path, result);
+          }
+          setDebugInfo((prev) => ({
+            ...prev,
+            savePath: path,
+            saveResult: result,
+          }));
+        }}
         onGoToFoodList={() => {
           setPopupOpen(false);
           onGoToFoodList?.();

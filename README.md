@@ -55,7 +55,7 @@ rasoisakhi-dashboard/
     ├── components/              # TopBar, BottomNav, FoodTile, CheckItemsPopup, ItemEditDialog
     ├── pages/                   # FoodListPage, ScanPage, RecipeResultsPage, FoodNotePage, FridgeHealthPage
     ├── lib/                     # firebase.js, db.js, freshness.js, recipes.js, foodNote.js, imageUtils.js
-    └── data/                    # shelfLife.json, recipes.json, demoData.js
+    └── data/                    # shelfLife.json, recipes.json
 ```
 
 ---
@@ -78,8 +78,7 @@ Copy `.env.example` to `.env` in the project root and fill in your values:
 
 ### 2. Enable Firebase Auth & Publish Database Rules
 1. In **Firebase Console → Authentication → Sign-in method**, enable:
-   - **Anonymous** (for the web app)
-   - **Email/Password** (create one device user for your ESP32)
+   - **Email/Password** (used by both the web app users and your ESP32 device user).
 2. In **Firebase Console → Realtime Database → Rules**, replace the default test-mode rules with the contents of `database.rules.json`:
    ```json
    {
@@ -90,6 +89,12 @@ Copy `.env.example` to `.env` in the project root and fill in your values:
    }
    ```
    Click **Publish**.
+
+### How Login & Private Data Work
+- **Sign Up & Login:** Opening the app while signed out shows the **Login / Sign Up** screen. Creating an account creates `/users/{uid}/profile` and sends a verification email (`sendEmailVerification`). You can still use the app right away while unverified.
+- **Private User Data:** Each user's food items (`/users/{uid}/items`), shopping list (`/users/{uid}/shopping`), and FoodNote history (`/users/{uid}/events`) are stored privately under their own `uid`.
+- **Shared Hardware Readings:** ESP32 sensor readings stay at `/readings/latest` and `/readings/history` so **Fridge Health** shows live sensor data for the signed-in household.
+- **Creating a New User:** Click **New here? Create an account** on the Login page, enter your email and a password (at least 8 characters), and click **Sign up**.
 
 ### 3. Run Locally
 ```zsh
@@ -161,7 +166,7 @@ The 15 Indian recipes in `src/data/recipes.json` start with `"youtubeId": null` 
 - [ ] **Scan several items:** Photograph 3–4 items together → popup says `"Check N items just put in the fridge"` with sideways-scrolling squircle tiles.
 - [ ] **Photo with no food:** Photograph an empty wall or keyboard → friendly `"No food items were found..."` message with **Retry** button.
 - [ ] **Camera permission denied:** Block camera permission in browser → friendly permission error message appears (no crash), and **Upload photo** / **Paste photo** still work.
-- [ ] **Device offline:** Disconnect ESP32 (or wait > 2 minutes after loading demo data) → Fridge Health badge turns gray `"Device offline · Last seen ..."`.
+- [ ] **Device offline:** Disconnect ESP32 (or wait > 2 minutes after last reading) → Fridge Health badge turns gray `"Device offline"` or `"Device offline · Last seen ..."`.
 - [ ] **Expired item:** Set an item's expiration date to yesterday in the Edit Dialog → orange dot appears on Food List tile, red overdue text in Edit Dialog, **Spoiling** count increases on Fridge Health, and an alert appears in the Alerts list.
 - [ ] **Recipe ranking with expiring items:** Select items (including one expiring soon) → tap **Search for recipes** → recipes using the expiring-soon ingredient rank higher, and missing ingredients show as `"Missing: ..."` chips.
 

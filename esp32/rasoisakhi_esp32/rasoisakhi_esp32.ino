@@ -36,6 +36,9 @@ const int GAS_BASELINE = 135;
 const unsigned long UPLOAD_LATEST_INTERVAL_MS = 30000UL;   // Every 30 seconds
 const unsigned long UPLOAD_HISTORY_INTERVAL_MS = 300000UL; // Every 5 minutes
 const unsigned long WIFI_RETRY_INTERVAL_MS = 15000UL;      // Reconnect check every 15s
+const unsigned long FIREBASE_RETRY_INTERVAL_MS = 30000UL;   // Never retry Firebase > once per 30s
+const unsigned long FIREBASE_LOGIN_LOCKOUT_MS = 600000UL;   // Pause 10 min on INVALID_LOGIN_CREDENTIALS
+const unsigned long FIREBASE_TOO_MANY_MS = 1800000UL;       // Pause 30 min on TOO_MANY_ATTEMPTS_TRY_LATER
 
 // India Standard Time (UTC+5:30 = 5 * 3600 + 30 * 60 = 19800 seconds)
 const long GMT_OFFSET_SEC = 19800;
@@ -44,7 +47,7 @@ const int DAYLIGHT_OFFSET_SEC = 0;
 // ----------------------------
 // DHT SENSOR
 // ----------------------------
-#define DHTPIN 16
+#define DHTPIN 4
 #define DHTTYPE DHT22
 DHT dht(DHTPIN, DHTTYPE);
 
@@ -56,8 +59,8 @@ DHT dht(DHTPIN, DHTTYPE);
 // ----------------------------
 // LOAD CELL + HX711
 // ----------------------------
-#define DOUT 32
-#define SCK  33
+#define DOUT 18
+#define SCK  19
 HX711 scale;
 
 // ----------------------------
@@ -78,11 +81,61 @@ FirebaseData fbdo;
 FirebaseAuth auth;
 FirebaseConfig config;
 bool firebaseReady = false;
+bool firebaseAuthConfirmed = false;
+bool firebaseLoginError = false;
 
 unsigned long lastLatestUploadMs = 0;
 unsigned long lastHistoryUploadMs = 0;
 unsigned long lastWifiRetryMs = 0;
 unsigned long lastTarePressMs = 0;
+unsigned long nextFirebaseAttemptMs = 0;
+
+// Custom token status callback: prints real token status, UID on success, and enforces lockouts
+void onFirebaseTokenStatus(TokenInfo info) {
+  Serial.print("Firebase token status: ");
+  switch (info.status) {
+    case token_status_uninitialized:
+      Serial.println("uninitialized");
+      break;
+    case token_status_on_signing:
+      Serial.println("signing in...");
+      break;
+    case token_status_ready:
+      Serial.println("ready");
+      firebaseAuthConfirmed = true;
+      firebaseLoginError = false;
+      Serial.print("Logged in as device. UID: ");
+      Serial.println(auth.token.uid.c_str());
+      break;
+    case token_status_error: {
+      Serial.println("error");
+      firebaseAuthConfirmed = false;
+      firebaseReady = false;
+      String errMsg = String(info.error.message.c_str());
+      Serial.print("[FIREBASE AUTH ERROR] ");
+      Serial.println(errMsg);
+
+      if (errMsg.indexOf("INVALID_LOGIN_CREDENTIALS") >= 0) {
+        firebaseLoginError = true;
+        nextFirebaseAttemptMs = millis() + FIREBASE_LOGIN_LOCKOUT_MS;
+        Serial.println("Check DEVICE_EMAIL and DEVICE_PASSWORD in secrets.h and that they match the user in Firebase Authentication.");
+        Serial.println("Pausing Firebase retries for 10 minutes. Sensors & OLED stay active.\n");
+      } else if (errMsg.indexOf("TOO_MANY_ATTEMPTS_TRY_LATER") >= 0) {
+        firebaseLoginError = true;
+        nextFirebaseAttemptMs = millis() + FIREBASE_TOO_MANY_MS;
+        Serial.println("Firebase temporarily blocked login attempts (TOO_MANY_ATTEMPTS_TRY_LATER).");
+        Serial.println("Pausing Firebase retries for 30 minutes. Sensors & OLED stay active.\n");
+      } else {
+        nextFirebaseAttemptMs = millis() + FIREBASE_RETRY_INTERVAL_MS;
+        Serial.println("Waiting 30 seconds before retrying.");
+      }
+      break;
+    }
+    default:
+      Serial.println((int)info.status);
+      break;
+  }
+}
 
 // Returns current Unix timestamp in milliseconds (or 0 if NTP not synced yet)
 uint64_t getEpochMs() {
@@ -94,21 +147,53 @@ uint64_t getEpochMs() {
   return (uint64_t)tv.tv_sec * 1000ULL + (uint64_t)(tv.tv_usec / 1000ULL);
 }
 
+bool syncNtpTime(unsigned long timeoutMs = 10000UL) {
+  configTime(GMT_OFFSET_SEC, DAYLIGHT_OFFSET_SEC, "pool.ntp.org", "time.nist.gov");
+  Serial.print("Syncing NTP time (IST)");
+  unsigned long start = millis();
+  while (getEpochMs() == 0 && (millis() - start < timeoutMs)) {
+    delay(250);
+    Serial.print(".");
+  }
+  Serial.println();
+  if (getEpochMs() == 0) {
+    Serial.println("NTP sync timed out (will retry in loop).");
+    return false;
+  }
+  Serial.println("NTP time synced!");
+  return true;
+}
+
 void setupFirebase() {
+  if (getEpochMs() == 0) {
+    Serial.println("Skipping Firebase login: NTP time is not synced yet.");
+    nextFirebaseAttemptMs = millis() + FIREBASE_RETRY_INTERVAL_MS;
+    return;
+  }
+
+  Serial.print("Firebase DB host: ");
+  Serial.println(FIREBASE_DATABASE_URL);
+  Serial.println("Signing in to Firebase with device email & password...");
+
+  // Correct Mobizt order: api_key, database_url, user email/password, token callback, begin, reconnectWiFi
   config.api_key = FIREBASE_API_KEY;
   config.database_url = FIREBASE_DATABASE_URL;
-
   auth.user.email = DEVICE_EMAIL;
   auth.user.password = DEVICE_PASSWORD;
+  config.token_status_callback = onFirebaseTokenStatus;
 
-  config.token_status_callback = tokenStatusCallback;
   Firebase.reconnectNetwork(true);
   fbdo.setBSSLBufferSize(4096, 1024);
 
+  firebaseAuthConfirmed = false;
+  nextFirebaseAttemptMs = millis() + FIREBASE_RETRY_INTERVAL_MS;
   Firebase.begin(&config, &auth);
   Firebase.reconnectWiFi(true);
   firebaseReady = true;
-  Serial.println("Firebase initialized!");
+
+  bool readyNow = Firebase.ready();
+  Serial.print("Firebase.ready() at startup: ");
+  Serial.println(readyNow ? "true" : "false");
 }
 
 // Build JSON payload, skipping any NaN or failed sensor readings
@@ -250,9 +335,8 @@ void setup() {
     Serial.print("IP Address: ");
     Serial.println(WiFi.localIP());
 
-    // Sync India time (UTC+5:30)
-    configTime(GMT_OFFSET_SEC, DAYLIGHT_OFFSET_SEC, "pool.ntp.org", "time.nist.gov");
-    Serial.println("Syncing NTP time (IST)...");
+    // 2) Wait for India NTP time (UTC+5:30) before Firebase sign-up
+    syncNtpTime();
     setupFirebase();
   } else {
     Serial.println("\nWiFi Setup timed out! Running sensors offline...");
@@ -276,10 +360,9 @@ void loop() {
     WiFi.reconnect();
   }
 
-  // Initialize Firebase once WiFi comes back if it failed during setup
-  if (wifiConnected && !firebaseReady) {
+  // Sync NTP if WiFi came back after being offline during setup
+  if (wifiConnected && getEpochMs() == 0) {
     configTime(GMT_OFFSET_SEC, DAYLIGHT_OFFSET_SEC, "pool.ntp.org", "time.nist.gov");
-    setupFirebase();
   }
 
   // Read DHT22
@@ -341,31 +424,54 @@ void loop() {
   // ----------------------------
   // FIREBASE UPLOADS (30s latest, 5m history)
   // ----------------------------
-  bool fbSignedIn = wifiConnected && firebaseReady && Firebase.ready();
   unsigned long nowMs = millis();
 
-  if (fbSignedIn && (nowMs - lastLatestUploadMs >= UPLOAD_LATEST_INTERVAL_MS || lastLatestUploadMs == 0)) {
-    FirebaseJson json;
-    if (buildReadingsJson(json, temperature, humidity, gasValue, weight, loadReady)) {
-      if (Firebase.RTDB.updateNode(&fbdo, "/readings/latest", &json)) {
-        lastLatestUploadMs = nowMs;
-        Serial.println("Firebase: Updated /readings/latest");
-      } else {
-        Serial.print("Firebase /latest error: ");
-        Serial.println(fbdo.errorReason());
-      }
+  if (wifiConnected && !firebaseReady && (long)(nowMs - nextFirebaseAttemptMs) >= 0) {
+    // Enforce at least 30s cooldown (or 10m after login error) before retrying
+    nextFirebaseAttemptMs = nowMs + FIREBASE_RETRY_INTERVAL_MS;
+    if (firebaseLoginError) {
+      firebaseLoginError = false;
+      Serial.println("Login pause ended. Retrying Firebase email/password sign-in...");
     }
+    setupFirebase();
   }
 
-  if (fbSignedIn && (nowMs - lastHistoryUploadMs >= UPLOAD_HISTORY_INTERVAL_MS || lastHistoryUploadMs == 0)) {
-    FirebaseJson json;
-    if (buildReadingsJson(json, temperature, humidity, gasValue, weight, loadReady)) {
-      if (Firebase.RTDB.pushJSON(&fbdo, "/readings/history", &json)) {
+  bool fbSignedIn =
+      wifiConnected &&
+      firebaseReady &&
+      !firebaseLoginError &&
+      Firebase.ready();
+
+  if (!fbSignedIn) {
+    Serial.println("Skipping Firebase upload: Firebase.ready() is false.");
+  } else {
+    if (nowMs - lastLatestUploadMs >= UPLOAD_LATEST_INTERVAL_MS || lastLatestUploadMs == 0) {
+      FirebaseJson json;
+      if (buildReadingsJson(json, temperature, humidity, gasValue, weight, loadReady)) {
+        lastLatestUploadMs = nowMs;
+        if (Firebase.RTDB.updateNode(&fbdo, "/readings/latest", &json)) {
+          Serial.println("UPLOAD OK: /readings/latest");
+        } else {
+          Serial.print("UPLOAD FAILED (/readings/latest) | HTTP ");
+          Serial.print(fbdo.httpCode());
+          Serial.print(" | Reason: ");
+          Serial.println(fbdo.errorReason());
+        }
+      }
+    }
+
+    if (nowMs - lastHistoryUploadMs >= UPLOAD_HISTORY_INTERVAL_MS || lastHistoryUploadMs == 0) {
+      FirebaseJson json;
+      if (buildReadingsJson(json, temperature, humidity, gasValue, weight, loadReady)) {
         lastHistoryUploadMs = nowMs;
-        Serial.println("Firebase: Pushed to /readings/history");
-      } else {
-        Serial.print("Firebase /history error: ");
-        Serial.println(fbdo.errorReason());
+        if (Firebase.RTDB.pushJSON(&fbdo, "/readings/history", &json)) {
+          Serial.println("UPLOAD OK: /readings/history");
+        } else {
+          Serial.print("UPLOAD FAILED (/readings/history) | HTTP ");
+          Serial.print(fbdo.httpCode());
+          Serial.print(" | Reason: ");
+          Serial.println(fbdo.errorReason());
+        }
       }
     }
   }
@@ -380,11 +486,17 @@ void loop() {
 
     // Header + Wi-Fi & Firebase status
     display.setCursor(0, 0);
-    display.print("RASOISAKHI");
-    display.setCursor(74, 0);
-    display.print(wifiConnected ? "W:OK" : "W:--");
-    display.print(" ");
-    display.print(fbSignedIn ? "F:OK" : "F:--");
+    if (firebaseLoginError) {
+      display.print("RS");
+      display.setCursor(58, 0);
+      display.print("Login error");
+    } else {
+      display.print("RASOISAKHI");
+      display.setCursor(74, 0);
+      display.print(wifiConnected ? "W:OK" : "W:--");
+      display.print(" ");
+      display.print(fbSignedIn ? "F:OK" : "F:--");
+    }
 
     display.drawLine(0, 12, 127, 12, SSD1306_WHITE);
 

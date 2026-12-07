@@ -4,10 +4,19 @@ import {
   push,
   set,
   update,
-  remove,
 } from 'firebase/database';
-import { db, ensureAuth, isFirebaseConfigured } from './firebase.js';
+import { auth, db, isFirebaseConfigured } from './firebase.js';
 import shelfLifeData from '../data/shelfLife.json';
+
+function getUid() {
+  return auth?.currentUser?.uid || null;
+}
+
+function requireUid() {
+  const uid = getUid();
+  if (!uid) throw new Error('You must be logged in to do that.');
+  return uid;
+}
 
 function formatDateYMD(date) {
   const y = date.getFullYear();
@@ -45,111 +54,72 @@ function mapSnapshotList(snapshot) {
   return Object.entries(val).map(([id, data]) => ({ id, ...data }));
 }
 
+// Shared ESP32 sensor readings (read-only for web users)
 export function subscribeLatestReadings(callback) {
-  if (!isFirebaseConfigured || !db) {
+  if (!isFirebaseConfigured || !db || !getUid()) {
     callback(null);
     return () => {};
   }
-  let active = true;
-  let unsubscribe = () => {};
-  ensureAuth()
-    .then(() => {
-      if (!active) return;
-      unsubscribe = onValue(ref(db, 'readings/latest'), (snap) => {
-        callback(snap.val() || null);
-      });
-    })
-    .catch(() => callback(null));
-  return () => {
-    active = false;
-    unsubscribe();
-  };
+  return onValue(ref(db, 'readings/latest'), (snap) => {
+    callback(snap.val() || null);
+  });
 }
 
 export function subscribeReadingsHistory(callback) {
-  if (!isFirebaseConfigured || !db) {
+  if (!isFirebaseConfigured || !db || !getUid()) {
     callback([]);
     return () => {};
   }
-  let active = true;
-  let unsubscribe = () => {};
-  ensureAuth()
-    .then(() => {
-      if (!active) return;
-      unsubscribe = onValue(ref(db, 'readings/history'), (snap) => {
-        const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-        const list = mapSnapshotList(snap)
-          .filter((entry) => (entry.updatedAt || 0) >= cutoff)
-          .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
-        callback(list);
-      });
-    })
-    .catch(() => callback([]));
-  return () => {
-    active = false;
-    unsubscribe();
-  };
+  return onValue(ref(db, 'readings/history'), (snap) => {
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const list = mapSnapshotList(snap)
+      .filter((entry) => (entry.updatedAt || 0) >= cutoff)
+      .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+    callback(list);
+  });
 }
 
+// Private per-user items: /users/{uid}/items
 export function subscribeItems(callback) {
-  if (!isFirebaseConfigured || !db) {
+  const uid = getUid();
+  if (!isFirebaseConfigured || !db || !uid) {
     callback([]);
     return () => {};
   }
-  let active = true;
-  let unsubscribe = () => {};
-  ensureAuth()
-    .then(() => {
-      if (!active) return;
-      unsubscribe = onValue(ref(db, 'items'), (snap) => {
-        const list = mapSnapshotList(snap).sort(
-          (a, b) => (b.createdAt || 0) - (a.createdAt || 0)
-        );
-        callback(list);
-      });
-    })
-    .catch(() => callback([]));
-  return () => {
-    active = false;
-    unsubscribe();
-  };
+  return onValue(ref(db, `users/${uid}/items`), (snap) => {
+    const list = mapSnapshotList(snap).sort(
+      (a, b) => (b.createdAt || 0) - (a.createdAt || 0)
+    );
+    callback(list);
+  });
 }
 
+// Private per-user events: /users/{uid}/events
 export async function logEvent(itemName, category, ts = Date.now()) {
   if (!db) throw new Error('Firebase is not configured.');
-  await ensureAuth();
-  const eventRef = push(ref(db, 'events'));
+  const uid = requireUid();
+  const eventRef = push(ref(db, `users/${uid}/events`));
   await set(eventRef, { itemName, category, ts });
   return eventRef.key;
 }
 
 export function subscribeEvents(callback) {
-  if (!isFirebaseConfigured || !db) {
+  const uid = getUid();
+  if (!isFirebaseConfigured || !db || !uid) {
     callback([]);
     return () => {};
   }
-  let active = true;
-  let unsubscribe = () => {};
-  ensureAuth()
-    .then(() => {
-      if (!active) return;
-      unsubscribe = onValue(ref(db, 'events'), (snap) => {
-        const list = mapSnapshotList(snap).sort(
-          (a, b) => (b.ts || 0) - (a.ts || 0)
-        );
-        callback(list);
-      });
-    })
-    .catch(() => callback([]));
-  return () => {
-    active = false;
-    unsubscribe();
-  };
+  return onValue(ref(db, `users/${uid}/events`), (snap) => {
+    const list = mapSnapshotList(snap).sort(
+      (a, b) => (b.ts || 0) - (a.ts || 0)
+    );
+    callback(list);
+  });
 }
 
 export async function addItems(itemsInput) {
   if (!db) throw new Error('Firebase is not configured.');
-  await ensureAuth();
+  const uid = requireUid();
 
   const items = Array.isArray(itemsInput) ? itemsInput : [itemsInput];
   const today = formatDateYMD(new Date());
@@ -164,10 +134,10 @@ export async function addItems(itemsInput) {
     const createdAt = raw.createdAt || Date.now();
     const category = raw.category || defaults.category;
 
-    const itemRef = push(ref(db, 'items'));
-    const eventRef = push(ref(db, 'events'));
+    const itemRef = push(ref(db, `users/${uid}/items`));
+    const eventRef = push(ref(db, `users/${uid}/events`));
 
-    batchUpdates[`items/${itemRef.key}`] = {
+    batchUpdates[`users/${uid}/items/${itemRef.key}`] = {
       name: raw.name,
       category,
       emoji: raw.emoji || defaults.emoji,
@@ -180,7 +150,7 @@ export async function addItems(itemsInput) {
       createdAt,
     };
 
-    batchUpdates[`events/${eventRef.key}`] = {
+    batchUpdates[`users/${uid}/events/${eventRef.key}`] = {
       itemName: raw.name,
       category,
       ts: createdAt,
@@ -198,33 +168,34 @@ export async function addItems(itemsInput) {
 
 export async function updateItem(id, updates) {
   if (!db) throw new Error('Firebase is not configured.');
-  await ensureAuth();
-  await update(ref(db, `items/${id}`), updates);
+  const uid = requireUid();
+  await update(ref(db, `users/${uid}/items/${id}`), updates);
 }
 
 export async function deleteItems(idsInput) {
   if (!db) throw new Error('Firebase is not configured.');
-  await ensureAuth();
+  const uid = requireUid();
   const ids = Array.isArray(idsInput) ? idsInput : [idsInput];
   const updates = {};
   for (const id of ids) {
-    if (id) updates[`items/${id}`] = null;
+    if (id) updates[`users/${uid}/items/${id}`] = null;
   }
   if (Object.keys(updates).length > 0) {
     await update(ref(db), updates);
   }
 }
 
+// Private per-user shopping list: /users/{uid}/shopping
 export async function addToShopping(itemsInput) {
   if (!db) throw new Error('Firebase is not configured.');
-  await ensureAuth();
+  const uid = requireUid();
   const items = Array.isArray(itemsInput) ? itemsInput : [itemsInput];
   const addedAt = Date.now();
   const ids = [];
 
   for (const raw of items) {
     const defaults = lookupShelfLife(raw.name);
-    const shopRef = push(ref(db, 'shopping'));
+    const shopRef = push(ref(db, `users/${uid}/shopping`));
     await set(shopRef, {
       name: raw.name,
       category: raw.category || defaults.category,
@@ -236,36 +207,15 @@ export async function addToShopping(itemsInput) {
 }
 
 export function subscribeShopping(callback) {
-  if (!isFirebaseConfigured || !db) {
+  const uid = getUid();
+  if (!isFirebaseConfigured || !db || !uid) {
     callback([]);
     return () => {};
   }
-  let active = true;
-  let unsubscribe = () => {};
-  ensureAuth()
-    .then(() => {
-      if (!active) return;
-      unsubscribe = onValue(ref(db, 'shopping'), (snap) => {
-        const list = mapSnapshotList(snap).sort(
-          (a, b) => (b.addedAt || 0) - (a.addedAt || 0)
-        );
-        callback(list);
-      });
-    })
-    .catch(() => callback([]));
-  return () => {
-    active = false;
-    unsubscribe();
-  };
-}
-
-export async function clearAllDatabaseData() {
-  if (!db) throw new Error('Firebase is not configured.');
-  await ensureAuth();
-  await Promise.all([
-    remove(ref(db, 'items')),
-    remove(ref(db, 'readings')),
-    remove(ref(db, 'events')),
-    remove(ref(db, 'shopping')),
-  ]);
+  return onValue(ref(db, `users/${uid}/shopping`), (snap) => {
+    const list = mapSnapshotList(snap).sort(
+      (a, b) => (b.addedAt || 0) - (a.addedAt || 0)
+    );
+    callback(list);
+  });
 }

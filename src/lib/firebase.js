@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from 'firebase/app';
-import { getAuth, signInAnonymously } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import { getDatabase } from 'firebase/database';
 
 const firebaseConfig = {
@@ -25,25 +25,5 @@ const app = isFirebaseConfigured
 
 export const auth = app ? getAuth(app) : null;
 export const db = app ? getDatabase(app) : null;
-
-let authPromise = null;
-
-/**
- * Signs the browser session in anonymously so Firebase Realtime Database
- * rules that require `auth != null` work without a login screen.
- */
-export function ensureAuth() {
-  if (!auth) return Promise.resolve(null);
-  if (auth.currentUser) return Promise.resolve(auth.currentUser);
-  if (!authPromise) {
-    authPromise = signInAnonymously(auth)
-      .then((cred) => cred.user)
-      .catch((err) => {
-        authPromise = null;
-        throw err;
-      });
-  }
-  return authPromise;
-}
 
 export default app;

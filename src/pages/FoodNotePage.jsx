@@ -81,8 +81,8 @@ export default function FoodNotePage() {
       <section className="rs-card p-6 text-center sm:p-8">
         <h1 className="text-2xl font-bold text-[#16181D]">FoodNote</h1>
         <p className="mt-3 text-sm text-[#5B6472]">
-          No FoodNote activity yet. Scan or add items—or load demo data in{' '}
-          <strong>Fridge Health</strong>—to see your weekly insights.
+          No FoodNote activity yet. Scan or add items on the Food List tab to see your
+          weekly insights.
         </p>
       </section>
     );

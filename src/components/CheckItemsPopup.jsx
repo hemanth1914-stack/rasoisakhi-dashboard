@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { addDaysToYMD, addItems, addToShopping, lookupShelfLife } from '../lib/db.js';
+import { auth } from '../lib/firebase.js';
 import ItemEditDialog from './ItemEditDialog.jsx';
 
 function todayYMD() {
@@ -16,6 +17,7 @@ export default function CheckItemsPopup({
   onClose,
   onGoToFoodList,
   onAddedToShopping,
+  onSaveDebug,
 }) {
   const [draftItems, setDraftItems] = useState([]);
   const [editingIndex, setEditingIndex] = useState(null);
@@ -32,16 +34,20 @@ export default function CheckItemsPopup({
       );
       const entryDate = raw.entryDate || today;
       const expiryDate = raw.expiryDate || addDaysToYMD(entryDate, shelfLifeDays);
+      const confidence =
+        typeof raw.confidence === 'number' ? raw.confidence : 1;
 
       return {
         ...raw,
-        name: raw.name || 'Unknown item',
+        name: raw.name || 'Food item',
         category: raw.category || defaults.category,
         emoji: raw.emoji || defaults.emoji,
         location: raw.location || 'Fridge',
         entryDate,
         expiryDate,
         shelfLifeDays,
+        confidence,
+        confirmed: raw.confirmed ?? confidence >= 0.6,
         source: raw.source || 'camera',
       };
     });
@@ -53,6 +59,7 @@ export default function CheckItemsPopup({
   if (!open) return null;
 
   const count = draftItems.length;
+  const unconfirmedCount = draftItems.filter((it) => !it.confirmed).length;
   const titleText =
     count === 1
       ? 'Check 1 item just put in the fridge'
@@ -63,13 +70,26 @@ export default function CheckItemsPopup({
       onClose?.();
       return;
     }
+    if (unconfirmedCount > 0) {
+      setErrorMsg(
+        'Please tap each item marked "Check this" to review and confirm it before saving.'
+      );
+      return;
+    }
+
+    const uid = auth?.currentUser?.uid;
+    const savePath = uid ? `/users/${uid}/items` : '/users/{uid}/items';
+
     setBusy(true);
     setErrorMsg('');
     try {
-      await addItems(draftItems);
+      const createdIds = await addItems(draftItems);
+      onSaveDebug?.(savePath, `Saved ${createdIds.length} item(s) successfully.`);
       onGoToFoodList?.();
     } catch (err) {
-      setErrorMsg(err?.message || 'Could not save items to Firebase.');
+      const msg = err?.message || 'Could not save items to Firebase.';
+      onSaveDebug?.(savePath, `FAILED: ${msg}`);
+      setErrorMsg(msg);
     } finally {
       setBusy(false);
     }
@@ -92,9 +112,18 @@ export default function CheckItemsPopup({
 
   function handleSaveEditedItem(updated) {
     setDraftItems((prev) =>
-      prev.map((it, idx) => (idx === editingIndex ? updated : it))
+      prev.map((it, idx) =>
+        idx === editingIndex ? { ...updated, confirmed: true } : it
+      )
     );
     setEditingIndex(null);
+    setErrorMsg('');
+  }
+
+  function handleRemoveEditedItem() {
+    setDraftItems((prev) => prev.filter((_, idx) => idx !== editingIndex));
+    setEditingIndex(null);
+    setErrorMsg('');
   }
 
   return (
@@ -110,12 +139,14 @@ export default function CheckItemsPopup({
           <h2 className="text-xl font-bold tracking-tight text-[#16181D]">
             {titleText}
           </h2>
+          <p className="mt-1 text-xs text-[#5B6472]">
+            Tap any item to edit its name, category, or expiry.
+          </p>
 
           {/* Horizontal scrollable squircle thumbnails */}
-          <div className="mt-5 flex gap-3.5 overflow-x-auto pb-2">
+          <div className="mt-4 flex gap-3.5 overflow-x-auto pb-2">
             {draftItems.map((item, idx) => {
-              const lowConfidence =
-                typeof item.confidence === 'number' && item.confidence < 0.5;
+              const needsCheck = !item.confirmed;
               return (
                 <button
                   key={`${item.name}-${idx}`}
@@ -123,7 +154,11 @@ export default function CheckItemsPopup({
                   onClick={() => setEditingIndex(idx)}
                   className="group flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 focus:outline-none"
                 >
-                  <div className="rs-squircle relative flex h-20 w-20 items-center justify-center overflow-hidden bg-[#F4F4F6] shadow-sm transition-transform duration-150 group-active:scale-95">
+                  <div
+                    className={`rs-squircle relative flex h-20 w-20 items-center justify-center overflow-hidden bg-[#F4F4F6] shadow-sm transition-transform duration-150 group-active:scale-95 ${
+                      needsCheck ? 'ring-2 ring-[#F28C28]' : ''
+                    }`}
+                  >
                     {item.thumbnail ? (
                       <img
                         src={item.thumbnail}
@@ -135,9 +170,9 @@ export default function CheckItemsPopup({
                         {item.emoji || '🥗'}
                       </span>
                     )}
-                    {lowConfidence && (
+                    {needsCheck && (
                       <span className="absolute inset-x-1 bottom-1 rounded-full bg-[#F28C28] px-1.5 py-0.5 text-center text-[9px] font-bold text-white">
-                        Not sure
+                        Check this
                       </span>
                     )}
                   </div>
@@ -149,8 +184,20 @@ export default function CheckItemsPopup({
             })}
           </div>
 
+          {unconfirmedCount > 0 && !errorMsg && (
+            <p className="mt-2 text-xs font-semibold text-[#9A4A0B]">
+              {unconfirmedCount} item{unconfirmedCount === 1 ? '' : 's'} marked
+              &ldquo;Check this&rdquo; — tap to confirm before saving.
+            </p>
+          )}
+
           {errorMsg && (
-            <p className="mt-2 text-xs font-medium text-[#D92D20]">{errorMsg}</p>
+            <p
+              role="alert"
+              className="mt-2 rounded-xl bg-[#FBE0E0] p-2.5 text-xs font-medium text-[#B42318]"
+            >
+              {errorMsg}
+            </p>
           )}
 
           {/* Three pill buttons */}
@@ -165,17 +212,17 @@ export default function CheckItemsPopup({
             </button>
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || draftItems.length === 0 || unconfirmedCount > 0}
               onClick={handleGoToFoodList}
-              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:opacity-50"
+              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? 'Saving…' : 'Go to food list'}
             </button>
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || draftItems.length === 0}
               onClick={handleAddToShopping}
-              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:opacity-50"
+              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Add to shopping list
             </button>
@@ -188,6 +235,7 @@ export default function CheckItemsPopup({
         open={editingIndex !== null}
         onCancel={() => setEditingIndex(null)}
         onSave={handleSaveEditedItem}
+        onRemove={handleRemoveEditedItem}
       />
     </>
   );
