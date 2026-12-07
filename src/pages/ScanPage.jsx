@@ -214,10 +214,19 @@ export default function ScanPage({ onGoToFoodList }) {
         );
       }
 
-      const data = await response.json().catch(() => ({}));
+      const rawBodyText = await response.text().catch(() => '');
+      let data = {};
+      try {
+        data = rawBodyText ? JSON.parse(rawBodyText) : {};
+      } catch {
+        data = {};
+      }
       const statusText = `${response.status} ${response.statusText || ''}`.trim();
       const rawJsonText =
-        data?.rawJson || JSON.stringify(data?.items ?? data, null, 2);
+        data?.rawJson ||
+        (Object.keys(data).length > 0
+          ? JSON.stringify(data?.items ?? data, null, 2)
+          : rawBodyText);
 
       if (debugMode) {
         console.log('[Scan Debug] /api/identify HTTP status:', statusText);

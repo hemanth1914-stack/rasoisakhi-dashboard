@@ -47,9 +47,15 @@ export default async function handler(req, res) {
   }
 
   const projectId = getFirebaseProjectId();
-  if (!ensureFirebaseAdmin(projectId)) {
+  try {
+    if (!ensureFirebaseAdmin(projectId)) {
+      return res.status(500).json({
+        error: 'Server is missing FIREBASE_PROJECT_ID in environment variables.',
+      });
+    }
+  } catch (initErr) {
     return res.status(500).json({
-      error: 'Server is missing FIREBASE_PROJECT_ID in environment variables.',
+      error: `Firebase Admin init error: ${initErr?.message || 'Unknown error'}`,
     });
   }
 
@@ -92,7 +98,16 @@ export default async function handler(req, res) {
     });
   }
 
-  const { imageBase64, mimeType } = req.body || {};
+  let parsedBody = req.body;
+  if (typeof parsedBody === 'string') {
+    try {
+      parsedBody = JSON.parse(parsedBody);
+    } catch {
+      return res.status(400).json({ error: 'Invalid JSON request body.' });
+    }
+  }
+
+  const { imageBase64, mimeType } = parsedBody || {};
   if (!imageBase64 || typeof imageBase64 !== 'string') {
     return res.status(400).json({ error: 'No image data was received.' });
   }
