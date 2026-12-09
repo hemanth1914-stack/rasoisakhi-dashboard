@@ -305,7 +305,7 @@ export default function ScanPage({ onGoToFoodList }) {
       <section className="rs-card p-6 text-center sm:p-8">
         <div className="flex items-center justify-between gap-2">
           <div className="w-16" aria-hidden="true" />
-          <h1 className="text-2xl font-bold text-[#16181D]">Scan Food</h1>
+          <h1 className="text-2xl font-bold text-[#F3F5F9]">Scan Food</h1>
           <button
             type="button"
             onClick={() => setDebugMode((v) => !v)}
@@ -313,14 +313,14 @@ export default function ScanPage({ onGoToFoodList }) {
             className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
               debugMode
                 ? 'bg-[#4C8DF6] text-white'
-                : 'bg-[#E8E8EB] text-[#4A5568]'
+                : 'bg-[#262B36] text-[#98A2B3]'
             }`}
           >
             <Bug size={14} />
             Debug
           </button>
         </div>
-        <p className="mt-1 text-sm text-[#5B6472]">
+        <p className="mt-1 text-sm text-[#98A2B3]">
           Snap a photo of groceries or leftovers and Rasoi-Sakhi will identify them.
         </p>
 
@@ -351,7 +351,7 @@ export default function ScanPage({ onGoToFoodList }) {
               muted
               className="max-h-80 w-full object-cover"
             />
-            <div className="flex items-center justify-center gap-3 bg-[#16181D] p-3">
+            <div className="flex items-center justify-center gap-3 bg-[#F3F5F9] p-3">
               <button
                 type="button"
                 onClick={captureFromLiveVideo}
@@ -363,7 +363,7 @@ export default function ScanPage({ onGoToFoodList }) {
               <button
                 type="button"
                 onClick={stopLiveCamera}
-                className="flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full bg-[#3A414C] px-4 py-2 text-sm font-semibold text-white"
+                className="flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full bg-[#2B313D] px-4 py-2 text-sm font-semibold text-white"
               >
                 <X size={16} />
                 Close
@@ -400,7 +400,7 @@ export default function ScanPage({ onGoToFoodList }) {
               type="button"
               disabled={identifying}
               onClick={startLiveCamera}
-              className="rs-pill-btn flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
+              className="rs-pill-btn flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm text-[#F3F5F9] transition hover:brightness-95"
             >
               <Video size={16} />
               Live camera
@@ -410,7 +410,7 @@ export default function ScanPage({ onGoToFoodList }) {
             type="button"
             disabled={identifying}
             onClick={() => uploadInputRef.current?.click()}
-            className="rs-pill-btn flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
+            className="rs-pill-btn flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm text-[#F3F5F9] transition hover:brightness-95"
           >
             <ImagePlus size={16} />
             Upload photo
@@ -419,27 +419,27 @@ export default function ScanPage({ onGoToFoodList }) {
             type="button"
             disabled={identifying}
             onClick={handlePasteButton}
-            className="rs-pill-btn flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
+            className="rs-pill-btn flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm text-[#F3F5F9] transition hover:brightness-95"
           >
             <ClipboardPaste size={16} />
             Paste photo
           </button>
         </div>
 
-        <p className="mt-3 text-xs text-[#6B7280]">
+        <p className="mt-3 text-xs text-[#98A2B3]">
           Tip: You can also paste an image directly with Cmd+V / Ctrl+V.
         </p>
 
         {/* Friendly error + Retry */}
         {errorMsg && (
-          <div className="mt-5 rounded-2xl bg-[#FBE0E0] p-4 text-left text-sm text-[#B42318]">
+          <div className="mt-5 rounded-2xl bg-[#3A1D20] p-4 text-left text-sm text-[#FF8A80]">
             <p className="font-medium">{errorMsg}</p>
             {lastPrepared && (
               <button
                 type="button"
                 disabled={identifying}
                 onClick={() => identifyPhoto(lastPrepared)}
-                className="mt-3 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#16181D] shadow-sm transition hover:brightness-95"
+                className="mt-3 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-white/[0.06] px-4 py-1.5 text-xs font-semibold text-[#F3F5F9] shadow-sm transition hover:brightness-95"
               >
                 <RefreshCw size={13} />
                 Retry
@@ -450,32 +450,32 @@ export default function ScanPage({ onGoToFoodList }) {
 
         {/* Debug Panel */}
         {debugMode && (
-          <div className="mt-5 space-y-2 rounded-2xl bg-[#16181D] p-4 text-left text-xs text-[#E8E8EB]">
+          <div className="mt-5 space-y-2 rounded-2xl bg-[#F3F5F9] p-4 text-left text-xs text-[#262B36]">
             <div className="font-bold text-[#4C8DF6]">Scan Debug Log</div>
             <div>
-              <span className="text-[#9AA4B2]">Image sent:</span>{' '}
+              <span className="text-[#6F7A8C]">Image sent:</span>{' '}
               {debugInfo.imageSize || '—'}
             </div>
             <div>
-              <span className="text-[#9AA4B2]">/api/identify HTTP:</span>{' '}
+              <span className="text-[#6F7A8C]">/api/identify HTTP:</span>{' '}
               {debugInfo.httpStatus || '—'}
             </div>
             <div>
-              <span className="text-[#9AA4B2]">Firebase path:</span>{' '}
+              <span className="text-[#6F7A8C]">Firebase path:</span>{' '}
               {debugInfo.savePath || (auth?.currentUser ? `/users/${auth.currentUser.uid}/items` : 'Not logged in')}
             </div>
             <div>
-              <span className="text-[#9AA4B2]">Save result:</span>{' '}
+              <span className="text-[#6F7A8C]">Save result:</span>{' '}
               {debugInfo.saveResult || '—'}
             </div>
             {debugInfo.error && (
               <div className="text-[#FCA5A5]">
-                <span className="text-[#9AA4B2]">Error:</span> {debugInfo.error}
+                <span className="text-[#6F7A8C]">Error:</span> {debugInfo.error}
               </div>
             )}
             {debugInfo.rawJson && (
               <div>
-                <div className="text-[#9AA4B2]">Gemini raw JSON:</div>
+                <div className="text-[#6F7A8C]">Gemini raw JSON:</div>
                 <pre className="mt-1 max-h-40 overflow-auto rounded-xl bg-black/40 p-2 text-[11px]">
                   {debugInfo.rawJson}
                 </pre>
@@ -488,7 +488,7 @@ export default function ScanPage({ onGoToFoodList }) {
       {toast && (
         <div
           role="status"
-          className="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit rounded-full bg-[#16181D]/90 px-5 py-2.5 text-xs font-semibold text-white shadow-lg"
+          className="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit rounded-full bg-[#F3F5F9]/90 px-5 py-2.5 text-xs font-semibold text-white shadow-lg"
         >
           {toast}
         </div>

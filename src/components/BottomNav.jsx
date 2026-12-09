@@ -13,7 +13,7 @@ export default function BottomNav({ activeTab, onSelectTab }) {
       aria-label="Primary navigation"
       className="fixed inset-x-0 bottom-0 z-30 px-3 pb-3 pt-1"
     >
-      <div className="mx-auto grid max-w-4xl grid-cols-4 gap-1 rounded-[28px] bg-[#F4F4F6] p-1.5 shadow-[0_10px_30px_rgba(20,38,60,0.14)]">
+      <div className="mx-auto grid max-w-md grid-cols-4 gap-1 rounded-[30px] border border-white/10 bg-[#161922]/80 p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.6)] backdrop-blur-xl sm:max-w-xl">
         {NAV_TABS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -22,16 +22,16 @@ export default function BottomNav({ activeTab, onSelectTab }) {
               type="button"
               onClick={() => onSelectTab(id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-[22px] px-1.5 py-2 text-[11px] transition-colors sm:px-2 sm:text-xs ${
+              className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-[24px] px-1.5 py-2 text-[11px] transition-all sm:px-2 sm:text-xs ${
                 isActive
-                  ? 'bg-[#E8E8EB] font-semibold text-[#16181D]'
-                  : 'font-medium text-[#5B6472] hover:bg-[#E8E8EB]/50 hover:text-[#16181D]'
+                  ? 'bg-[#4C8DF6]/20 font-semibold text-white shadow-[inset_0_0_0_1px_rgba(76,141,246,0.45)]'
+                  : 'font-medium text-[#98A2B3] hover:bg-white/5 hover:text-white'
               }`}
             >
               <Icon
                 size={20}
                 strokeWidth={isActive ? 2.2 : 1.8}
-                className={isActive ? 'text-[#4C8DF6]' : 'text-current'}
+                className={isActive ? 'text-[#6FA4FF]' : 'text-current'}
               />
               <span className="truncate">{label}</span>
             </button>

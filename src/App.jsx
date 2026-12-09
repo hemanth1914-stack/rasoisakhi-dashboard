@@ -59,12 +59,12 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-[#8FAECB] to-[#B9D0E3] p-4">
+      <div className="flex min-h-dvh items-center justify-center rs-app-bg p-4">
         <div className="rs-card px-8 py-6 text-center">
-          <div className="rs-squircle mx-auto flex h-12 w-12 items-center justify-center bg-gradient-to-br from-[#8FAECB] to-[#4C8DF6] text-white shadow-sm">
+          <div className="rs-squircle mx-auto flex h-12 w-12 items-center justify-center bg-gradient-to-br from-[#0B0D12] to-[#4C8DF6] text-white shadow-sm">
             <span className="text-base font-bold tracking-tight">RS</span>
           </div>
-          <p className="mt-3 text-sm font-semibold text-[#5B6472]">
+          <p className="mt-3 text-sm font-semibold text-[#98A2B3]">
             Checking your session…
           </p>
         </div>
@@ -94,19 +94,19 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-gradient-to-b from-[#8FAECB] to-[#B9D0E3]">
+    <div className="flex min-h-dvh flex-col rs-app-bg">
       <TopBar />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 pt-3 pb-28">
         {!user.emailVerified && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[22px] bg-[#FCE7D6] px-4 py-2.5 text-xs font-medium text-[#7C3A0B] shadow-xs">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[22px] bg-[#3A2A18] px-4 py-2.5 text-xs font-medium text-[#FFB066] shadow-xs">
             <span>
               Please verify your email. Check your inbox for the verification link.
             </span>
             <button
               type="button"
               onClick={() => refreshUser()}
-              className="min-h-[44px] cursor-pointer rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#16181D] shadow-xs transition hover:brightness-95"
+              className="min-h-[44px] cursor-pointer rounded-full bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-[#F3F5F9] shadow-xs transition hover:brightness-95"
             >
               I verified
             </button>
@@ -114,8 +114,8 @@ export default function App() {
         )}
 
         {weightPromptVisible && activeTab !== 'scan' && (
-          <div className="rs-slide-up mb-3 flex items-center justify-between gap-3 rounded-[22px] bg-[#F4F4F6]/95 px-4 py-3 shadow-sm">
-            <p className="text-xs font-semibold text-[#16181D] sm:text-sm">
+          <div className="rs-slide-up mb-3 flex items-center justify-between gap-3 rounded-[22px] bg-[#161922]/95 px-4 py-3 shadow-sm">
+            <p className="text-xs font-semibold text-[#F3F5F9] sm:text-sm">
               Weight changed. Scan the new item?
             </p>
             <div className="flex shrink-0 items-center gap-2">
@@ -133,7 +133,7 @@ export default function App() {
                 type="button"
                 onClick={() => setWeightPromptVisible(false)}
                 aria-label="Dismiss weight prompt"
-                className="rs-pill-btn cursor-pointer px-3 py-1.5 text-xs text-[#5B6472]"
+                className="rs-pill-btn cursor-pointer px-3 py-1.5 text-xs text-[#98A2B3]"
               >
                 Dismiss
               </button>
