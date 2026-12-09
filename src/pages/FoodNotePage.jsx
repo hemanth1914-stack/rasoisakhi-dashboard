@@ -12,14 +12,14 @@ const HISTORY_CARD_COLORS = [
   'bg-[#FCEFA6]', // yellow
   'bg-[#C8F0D2]', // green
   'bg-[#DECFFB]', // purple
-  'bg-[#FCE0C8]', // orange
+  'bg-[#3A2A18]', // orange
 ];
 
 const CATEGORY_CIRCLE_BG = [
-  'bg-gradient-to-br from-[#DDF0E4] to-[#B7E1C6]',
-  'bg-gradient-to-br from-[#E4E7FB] to-[#C9D2FA]',
-  'bg-gradient-to-br from-[#DCEEFB] to-[#C3DDF9]',
-  'bg-gradient-to-br from-[#FBE0E0] to-[#F6C5C5]',
+  'bg-gradient-to-br from-[#17342A] to-[#B7E1C6]',
+  'bg-gradient-to-br from-[#1D2340] to-[#C9D2FA]',
+  'bg-gradient-to-br from-[#172A3D] to-[#C3DDF9]',
+  'bg-gradient-to-br from-[#3A1D20] to-[#F6C5C5]',
 ];
 
 export default function FoodNotePage() {
@@ -79,8 +79,8 @@ export default function FoodNotePage() {
   if (!data) {
     return (
       <section className="rs-card p-6 text-center sm:p-8">
-        <h1 className="text-2xl font-bold text-[#16181D]">FoodNote</h1>
-        <p className="mt-3 text-sm text-[#5B6472]">
+        <h1 className="text-2xl font-bold text-[#F3F5F9]">FoodNote</h1>
+        <p className="mt-3 text-sm text-[#98A2B3]">
           No FoodNote activity yet. Scan or add items on the Food List tab to see your
           weekly insights.
         </p>
@@ -95,16 +95,16 @@ export default function FoodNotePage() {
   return (
     <div className="space-y-4">
       <section className="rs-card space-y-6 p-5 sm:p-7">
-        <h1 className="text-2xl font-bold text-[#16181D]">FoodNote</h1>
+        <h1 className="text-2xl font-bold text-[#F3F5F9]">FoodNote</h1>
 
         {/* 1. HERO CARD (lavender-blue gradient, 28px corners) */}
         <div className="rs-hero-gradient rounded-[28px] p-5 shadow-sm sm:p-6">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-[#4A5568]">
+              <p className="text-xs font-medium text-[#98A2B3]">
                 {hero.weekLabel}
               </p>
-              <h2 className="mt-0.5 text-2xl font-bold tracking-tight text-[#16181D]">
+              <h2 className="mt-0.5 text-2xl font-bold tracking-tight text-[#F3F5F9]">
                 {hero.itemName} enthusiast
               </h2>
 
@@ -128,7 +128,7 @@ export default function FoodNotePage() {
                           }`}
                         />
                       </div>
-                      <span className="text-[11px] font-medium text-[#4A5568]">
+                      <span className="text-[11px] font-medium text-[#98A2B3]">
                         {bar.dayNum}
                       </span>
                     </div>
@@ -136,7 +136,7 @@ export default function FoodNotePage() {
                 })}
               </div>
 
-              <p className="mt-3 text-xs font-medium text-[#3A414C]">
+              <p className="mt-3 text-xs font-medium text-[#2B313D]">
                 You stored {hero.itemName.toLowerCase()} {hero.count}{' '}
                 {hero.count === 1 ? 'time' : 'times'}.
               </p>
@@ -164,7 +164,7 @@ export default function FoodNotePage() {
 
         {/* 2. TOP STORED ITEMS */}
         <div>
-          <h2 className="text-base font-bold text-[#16181D]">
+          <h2 className="text-base font-bold text-[#F3F5F9]">
             Top stored items
           </h2>
           <div className="mt-3 grid grid-cols-4 gap-2.5 sm:gap-4">
@@ -190,10 +190,10 @@ export default function FoodNotePage() {
                     </span>
                   )}
                 </div>
-                <span className="mt-2 line-clamp-2 text-[11px] leading-tight font-medium text-[#16181D] sm:text-xs">
+                <span className="mt-2 line-clamp-2 text-[11px] leading-tight font-medium text-[#F3F5F9] sm:text-xs">
                   {cat.category}
                 </span>
-                <span className="mt-0.5 text-[11px] font-semibold text-[#5B6472]">
+                <span className="mt-0.5 text-[11px] font-semibold text-[#98A2B3]">
                   {cat.count} {cat.count === 1 ? 'time' : 'times'}
                 </span>
               </div>
@@ -203,11 +203,11 @@ export default function FoodNotePage() {
 
         {/* 3. PURCHASE SUGGESTIONS */}
         <div>
-          <h2 className="text-base font-bold text-[#16181D]">
+          <h2 className="text-base font-bold text-[#F3F5F9]">
             Purchase suggestions
           </h2>
           {purchaseSuggestions.length === 0 ? (
-            <p className="mt-2 text-xs text-[#5B6472]">
+            <p className="mt-2 text-xs text-[#98A2B3]">
               Everything you frequently store is already in your fridge!
             </p>
           ) : (
@@ -222,21 +222,21 @@ export default function FoodNotePage() {
                       onClick={() => toggleSuggestion(item.name)}
                       className="group flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 focus:outline-none"
                     >
-                      <div className="rs-squircle relative flex h-20 w-20 items-center justify-center bg-white shadow-xs transition-transform duration-150 group-active:scale-95">
+                      <div className="rs-squircle relative flex h-20 w-20 items-center justify-center bg-white/[0.06] shadow-xs transition-transform duration-150 group-active:scale-95">
                         <span className="text-3xl" aria-hidden="true">
                           {item.emoji}
                         </span>
                         <span
                           className={`absolute top-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded-full transition-colors ${
                             checked
-                              ? 'bg-white text-[#16181D] shadow-sm ring-1 ring-[#D1D5DB]'
-                              : 'border-[1.5px] border-white bg-[#3A414C]/65'
+                              ? 'bg-white/[0.06] text-[#F3F5F9] shadow-sm ring-1 ring-[#3A4150]'
+                              : 'border-[1.5px] border-white bg-[#2B313D]/65'
                           }`}
                         >
                           {checked && <Check size={12} strokeWidth={3} />}
                         </span>
                       </div>
-                      <span className="line-clamp-1 w-full text-center text-xs font-medium text-[#3A414C]">
+                      <span className="line-clamp-1 w-full text-center text-xs font-medium text-[#2B313D]">
                         {item.name}
                       </span>
                     </button>
@@ -249,9 +249,9 @@ export default function FoodNotePage() {
                   type="button"
                   disabled={busy || selectedSuggestions.length === 0}
                   onClick={handleAddSuggestionsToShopping}
-                  className={`rs-pill-btn cursor-pointer px-6 py-2.5 text-sm text-[#16181D] transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  className={`rs-pill-btn cursor-pointer px-6 py-2.5 text-sm text-[#F3F5F9] transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     selectedSuggestions.length > 0
-                      ? 'bg-white shadow-[0_0_16px_rgba(76,141,246,0.55)] ring-2 ring-[#4C8DF6]/45'
+                      ? 'bg-white/[0.06] shadow-[0_0_16px_rgba(76,141,246,0.55)] ring-2 ring-[#4C8DF6]/45'
                       : ''
                   }`}
                 >
@@ -264,7 +264,7 @@ export default function FoodNotePage() {
 
         {/* 4. RECIPE SUGGESTIONS */}
         <div>
-          <h2 className="text-base font-bold text-[#16181D]">
+          <h2 className="text-base font-bold text-[#F3F5F9]">
             Recipe suggestions
           </h2>
           <div className="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -273,18 +273,18 @@ export default function FoodNotePage() {
                 <div
                   className={`flex aspect-[16/10] w-full flex-col items-center justify-center rounded-[22px] p-4 text-center shadow-xs ${
                     idx === 0
-                      ? 'bg-gradient-to-br from-[#C9D7FF] to-[#E4E7FB]'
-                      : 'bg-gradient-to-br from-[#FCE7D6] to-[#DCCBFF]'
+                      ? 'bg-gradient-to-br from-[#1E3A8A] to-[#1D2340]'
+                      : 'bg-gradient-to-br from-[#3A2A18] to-[#5B3FD0]'
                   }`}
                 >
-                  <span className="text-base font-bold text-[#16181D]">
+                  <span className="text-base font-bold text-[#F3F5F9]">
                     {recipe.title}
                   </span>
-                  <span className="mt-1.5 rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-medium text-[#4A5568]">
+                  <span className="mt-1.5 rounded-full bg-white/[0.08] px-2.5 py-0.5 text-[11px] font-medium text-[#98A2B3]">
                     {recipe.cuisine} · {recipe.mealType}
                   </span>
                 </div>
-                <span className="mt-1.5 text-xs font-medium text-[#5B6472]">
+                <span className="mt-1.5 text-xs font-medium text-[#98A2B3]">
                   {recipe.title}
                 </span>
               </div>
@@ -295,7 +295,7 @@ export default function FoodNotePage() {
         {/* 5. HISTORY */}
         {history.length > 0 && (
           <div>
-            <h2 className="text-base font-bold text-[#16181D]">History</h2>
+            <h2 className="text-base font-bold text-[#F3F5F9]">History</h2>
             <div className="mt-3 flex gap-3 overflow-x-auto pb-2">
               {history.map((card) => (
                 <div
@@ -305,10 +305,10 @@ export default function FoodNotePage() {
                   }`}
                 >
                   <div>
-                    <p className="text-[11px] font-medium text-[#4A5568]">
+                    <p className="text-[11px] font-medium text-[#98A2B3]">
                       {card.weekLabel}
                     </p>
-                    <h3 className="mt-1 text-base leading-tight font-bold text-[#16181D]">
+                    <h3 className="mt-1 text-base leading-tight font-bold text-[#F3F5F9]">
                       {card.title}
                     </h3>
                   </div>
@@ -327,7 +327,7 @@ export default function FoodNotePage() {
       {toast && (
         <div
           role="status"
-          className="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit rounded-full bg-[#16181D]/90 px-5 py-2.5 text-xs font-semibold text-white shadow-lg"
+          className="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit rounded-full bg-[#F3F5F9]/90 px-5 py-2.5 text-xs font-semibold text-white shadow-lg"
         >
           {toast}
         </div>

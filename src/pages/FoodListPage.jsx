@@ -199,7 +199,7 @@ export default function FoodListPage({ onOpenScan }) {
             id="food-sort"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="rs-pill-btn cursor-pointer px-4 py-2 text-xs text-[#16181D] shadow-sm focus:outline-none"
+            className="rs-pill-btn cursor-pointer px-4 py-2 text-xs text-[#F3F5F9] shadow-sm focus:outline-none"
           >
             <option value="expiring">Expiring soonest</option>
             <option value="recent">Recently added</option>
@@ -222,7 +222,7 @@ export default function FoodListPage({ onOpenScan }) {
                   queryLabel: 'What can I cook today?',
                 })
               }
-              className="rs-pill-btn cursor-pointer px-3.5 py-2 text-xs text-[#16181D] shadow-sm transition hover:brightness-95"
+              className="rs-pill-btn cursor-pointer px-3.5 py-2 text-xs text-[#F3F5F9] shadow-sm transition hover:brightness-95"
             >
               What can I cook today?
             </button>
@@ -241,7 +241,7 @@ export default function FoodListPage({ onOpenScan }) {
             <button
               type="button"
               onClick={() => (selectionMode ? exitSelectionMode() : setSelectionMode(true))}
-              className="rs-pill-btn cursor-pointer px-4 py-2 text-xs text-[#16181D] shadow-sm transition hover:brightness-95"
+              className="rs-pill-btn cursor-pointer px-4 py-2 text-xs text-[#F3F5F9] shadow-sm transition hover:brightness-95"
             >
               {selectionMode ? 'Done' : 'Select'}
             </button>
@@ -250,19 +250,19 @@ export default function FoodListPage({ onOpenScan }) {
       </div>
 
       {/* Soft blue rounded panel (05 & 07 reference) */}
-      <section className="rounded-[28px] bg-[#6B88A6]/85 p-4 shadow-[0_12px_32px_rgba(20,38,60,0.16)] sm:p-6">
+      <section className="rounded-[28px] bg-[#0B0D12]/85 p-4 shadow-[0_12px_32px_rgba(20,38,60,0.16)] sm:p-6">
         {loading ? (
-          <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[22px] bg-[#F4F4F6]/90 p-8 text-center">
-            <p className="text-sm font-semibold text-[#5B6472]">
+          <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[22px] bg-[#161922]/90 p-8 text-center">
+            <p className="text-sm font-semibold text-[#98A2B3]">
               Loading your fridge...
             </p>
           </div>
         ) : sortedItems.length === 0 ? (
-          <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[22px] bg-[#F4F4F6]/95 p-8 text-center">
+          <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[22px] bg-[#161922]/95 p-8 text-center">
             <span className="text-4xl" aria-hidden="true">
               🥗
             </span>
-            <p className="mt-3 text-base font-semibold text-[#16181D]">
+            <p className="mt-3 text-base font-semibold text-[#F3F5F9]">
               Your fridge list is empty. Scan an item or add one manually.
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
@@ -277,7 +277,7 @@ export default function FoodListPage({ onOpenScan }) {
               <button
                 type="button"
                 onClick={() => setAddDialogOpen(true)}
-                className="rs-pill-btn inline-flex cursor-pointer items-center gap-1.5 px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
+                className="rs-pill-btn inline-flex cursor-pointer items-center gap-1.5 px-5 py-2.5 text-sm text-[#F3F5F9] transition hover:brightness-95"
               >
                 <Plus size={16} />
                 Add item
@@ -305,7 +305,7 @@ export default function FoodListPage({ onOpenScan }) {
       {toast && (
         <div
           role="status"
-          className="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit max-w-[90vw] rounded-full bg-[#16181D]/90 px-5 py-2.5 text-xs font-semibold text-white shadow-lg backdrop-blur-sm"
+          className="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit max-w-[90vw] rounded-full bg-[#F3F5F9]/90 px-5 py-2.5 text-xs font-semibold text-white shadow-lg backdrop-blur-sm"
         >
           {toast}
         </div>
@@ -364,8 +364,8 @@ export default function FoodListPage({ onOpenScan }) {
             className="rs-card w-full max-w-xs p-6 text-center"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-lg font-bold text-[#16181D]">Are you sure?</h2>
-            <p className="mt-1.5 text-sm text-[#5B6472]">
+            <h2 className="text-lg font-bold text-[#F3F5F9]">Are you sure?</h2>
+            <p className="mt-1.5 text-sm text-[#98A2B3]">
               Remove {selectedIds.length} selected item
               {selectedIds.length === 1 ? '' : 's'} from your fridge?
             </p>
@@ -374,7 +374,7 @@ export default function FoodListPage({ onOpenScan }) {
                 type="button"
                 disabled={busy}
                 onClick={() => setConfirmDeleteOpen(false)}
-                className="rs-pill-btn cursor-pointer px-5 py-2 text-sm text-[#16181D] transition hover:brightness-95"
+                className="rs-pill-btn cursor-pointer px-5 py-2 text-sm text-[#F3F5F9] transition hover:brightness-95"
               >
                 Cancel
               </button>
@@ -382,7 +382,7 @@ export default function FoodListPage({ onOpenScan }) {
                 type="button"
                 disabled={busy}
                 onClick={handleConfirmDelete}
-                className="min-h-[44px] cursor-pointer rounded-full bg-[#D92D20] px-5 py-2 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-50"
+                className="min-h-[44px] cursor-pointer rounded-full bg-[#FF6B61] px-5 py-2 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-50"
               >
                 {busy ? 'Deleting…' : 'Delete'}
               </button>

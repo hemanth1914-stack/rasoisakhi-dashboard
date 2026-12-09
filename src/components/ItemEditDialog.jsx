@@ -65,11 +65,11 @@ export default function ItemEditDialog({
   const daysLeft = trackExpiry ? getDaysLeft(expiryDate) : null;
 
   let daysLeftLabel = '';
-  let daysLeftColor = 'text-[#6B7280]';
+  let daysLeftColor = 'text-[#98A2B3]';
   if (daysLeft !== null) {
     if (daysLeft < 0) {
       daysLeftLabel = `${Math.abs(daysLeft)} day${Math.abs(daysLeft) === 1 ? '' : 's'} overdue`;
-      daysLeftColor = 'text-[#D92D20] font-semibold';
+      daysLeftColor = 'text-[#FF6B61] font-semibold';
     } else if (daysLeft === 0) {
       daysLeftLabel = 'Expires today';
       daysLeftColor = 'text-[#F28C28] font-semibold';
@@ -124,11 +124,11 @@ export default function ItemEditDialog({
       <form
         onSubmit={handleSave}
         onClick={(e) => e.stopPropagation()}
-        className="rs-slide-up max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-[30px] bg-white p-6 shadow-[0_20px_50px_rgba(16,32,52,0.28)]"
+        className="rs-slide-up max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-[30px] bg-white/[0.06] p-6 shadow-[0_20px_50px_rgba(16,32,52,0.28)]"
       >
         {/* Top row: squircle thumbnail + underlined editable name */}
         <div className="flex items-center gap-4">
-          <div className="rs-squircle flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden bg-[#E8E8EB] shadow-sm">
+          <div className="rs-squircle flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden bg-[#262B36] shadow-sm">
             {item.thumbnail ? (
               <img
                 src={item.thumbnail}
@@ -162,16 +162,16 @@ export default function ItemEditDialog({
                 }
               }}
               placeholder="Search or type item name"
-              className="w-full border-b border-[#9AA4B2] bg-transparent pb-1.5 text-lg font-medium text-[#16181D] focus:border-[#4C8DF6] focus:outline-none"
+              className="w-full border-b border-[#6F7A8C] bg-transparent pb-1.5 text-lg font-medium text-[#F3F5F9] focus:border-[#4C8DF6] focus:outline-none"
             />
           </div>
         </div>
 
         {/* Searchable list of common foods from shelfLife.json */}
         {showFoodPicker && matchingFoods.length > 0 && (
-          <div className="mt-3 rounded-2xl bg-[#F4F4F6] p-2.5">
+          <div className="mt-3 rounded-2xl bg-[#161922] p-2.5">
             <div className="mb-1.5 flex items-center justify-between px-1">
-              <span className="text-[11px] font-semibold text-[#5B6472]">
+              <span className="text-[11px] font-semibold text-[#98A2B3]">
                 Quick pick from common foods
               </span>
               <button
@@ -188,7 +188,7 @@ export default function ItemEditDialog({
                   key={food.key}
                   type="button"
                   onClick={() => handlePickCommonFood(food)}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#16181D] shadow-xs hover:bg-[#E8E8EB]"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-[#F3F5F9] shadow-xs hover:bg-[#262B36]"
                 >
                   <span>{food.emoji}</span>
                   <span>{food.label}</span>
@@ -204,7 +204,7 @@ export default function ItemEditDialog({
           <div>
             <label
               htmlFor="edit-item-category"
-              className="block text-xs font-medium text-[#6B7280]"
+              className="block text-xs font-medium text-[#98A2B3]"
             >
               Category
             </label>
@@ -212,7 +212,7 @@ export default function ItemEditDialog({
               id="edit-item-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="mt-1 w-full cursor-pointer bg-transparent text-base font-medium text-[#16181D] focus:outline-none"
+              className="mt-1 w-full cursor-pointer bg-transparent text-base font-medium text-[#F3F5F9] focus:outline-none"
             >
               {shelfLifeData.categories.map((cat) => (
                 <option key={cat} value={cat}>
@@ -226,7 +226,7 @@ export default function ItemEditDialog({
           <div>
             <label
               htmlFor="edit-item-location"
-              className="block text-xs font-medium text-[#6B7280]"
+              className="block text-xs font-medium text-[#98A2B3]"
             >
               Location
             </label>
@@ -234,7 +234,7 @@ export default function ItemEditDialog({
               id="edit-item-location"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="mt-1 cursor-pointer bg-transparent text-base font-medium text-[#16181D] focus:outline-none"
+              className="mt-1 cursor-pointer bg-transparent text-base font-medium text-[#F3F5F9] focus:outline-none"
             >
               <option value="Fridge">Fridge</option>
               <option value="Freezer">Freezer</option>
@@ -246,7 +246,7 @@ export default function ItemEditDialog({
           <div>
             <label
               htmlFor="edit-item-entry"
-              className="block text-xs font-medium text-[#6B7280]"
+              className="block text-xs font-medium text-[#98A2B3]"
             >
               Entry date
             </label>
@@ -255,7 +255,7 @@ export default function ItemEditDialog({
               type="date"
               value={entryDate}
               onChange={(e) => setEntryDate(e.target.value)}
-              className="mt-1 cursor-pointer bg-transparent text-base font-medium text-[#16181D] focus:outline-none"
+              className="mt-1 cursor-pointer bg-transparent text-base font-medium text-[#F3F5F9] focus:outline-none"
             />
           </div>
 
@@ -264,7 +264,7 @@ export default function ItemEditDialog({
             <div className="min-w-0 flex-1">
               <label
                 htmlFor="edit-item-expiry"
-                className="block text-xs font-medium text-[#6B7280]"
+                className="block text-xs font-medium text-[#98A2B3]"
               >
                 Expiration date
               </label>
@@ -284,7 +284,7 @@ export default function ItemEditDialog({
                   )}
                 </div>
               ) : (
-                <p className="mt-1 text-sm text-[#9AA4B2]">Not tracked</p>
+                <p className="mt-1 text-sm text-[#6F7A8C]">Not tracked</p>
               )}
             </div>
 
@@ -295,11 +295,11 @@ export default function ItemEditDialog({
               aria-label="Toggle expiration tracking"
               onClick={() => setTrackExpiry((v) => !v)}
               className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                trackExpiry ? 'bg-[#4C8DF6]' : 'bg-[#D1D5DB]'
+                trackExpiry ? 'bg-[#4C8DF6]' : 'bg-[#3A4150]'
               }`}
             >
               <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                className={`inline-block h-5 w-5 transform rounded-full bg-white/[0.06] shadow transition-transform ${
                   trackExpiry ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
@@ -314,7 +314,7 @@ export default function ItemEditDialog({
               type="button"
               disabled={saving}
               onClick={onRemove}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-[#FBE0E0] px-4 py-2 text-xs font-semibold text-[#B42318] transition hover:brightness-95"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-[#3A1D20] px-4 py-2 text-xs font-semibold text-[#FF8A80] transition hover:brightness-95"
             >
               <Trash2 size={14} />
               Remove
@@ -324,14 +324,14 @@ export default function ItemEditDialog({
             type="button"
             disabled={saving}
             onClick={onCancel}
-            className="rs-pill-btn cursor-pointer px-6 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
+            className="rs-pill-btn cursor-pointer px-6 py-2.5 text-sm text-[#F3F5F9] transition hover:brightness-95"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="rs-pill-btn cursor-pointer px-7 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:opacity-50"
+            className="rs-pill-btn cursor-pointer px-7 py-2.5 text-sm text-[#F3F5F9] transition hover:brightness-95 disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>

@@ -46,17 +46,17 @@ export default function LoginPage({ onSwitchToSignUp }) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-[#8FAECB] to-[#B9D0E3] p-4">
-      <div className="w-full max-w-md rounded-[30px] bg-[#F4F4F6] p-7 shadow-[0_20px_50px_rgba(16,32,52,0.2)] sm:p-8">
+    <div className="flex min-h-dvh flex-col items-center justify-center rs-app-bg p-4">
+      <div className="w-full max-w-md rounded-[30px] bg-[#161922] p-7 shadow-[0_20px_50px_rgba(16,32,52,0.2)] sm:p-8">
         {/* Wordmark */}
         <div className="flex flex-col items-center text-center">
-          <div className="rs-squircle flex h-12 w-12 items-center justify-center bg-gradient-to-br from-[#8FAECB] to-[#4C8DF6] text-white shadow-sm">
+          <div className="rs-squircle flex h-12 w-12 items-center justify-center bg-gradient-to-br from-[#0B0D12] to-[#4C8DF6] text-white shadow-sm">
             <span className="text-base font-bold tracking-tight">RS</span>
           </div>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#16181D]">
+          <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#F3F5F9]">
             Rasoisakhi
           </h1>
-          <p className="mt-1 text-sm text-[#5B6472]">
+          <p className="mt-1 text-sm text-[#98A2B3]">
             Log in to your smart fridge
           </p>
         </div>
@@ -65,7 +65,7 @@ export default function LoginPage({ onSwitchToSignUp }) {
           <div>
             <label
               htmlFor="login-email"
-              className="block text-xs font-semibold text-[#4A5568]"
+              className="block text-xs font-semibold text-[#98A2B3]"
             >
               Email
             </label>
@@ -77,14 +77,14 @@ export default function LoginPage({ onSwitchToSignUp }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="mt-1.5 w-full rounded-2xl bg-white px-4 py-3 text-sm text-[#16181D] shadow-xs focus:outline-none"
+              className="mt-1.5 w-full rounded-2xl bg-white/[0.06] px-4 py-3 text-sm text-[#F3F5F9] shadow-xs focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="login-password"
-              className="block text-xs font-semibold text-[#4A5568]"
+              className="block text-xs font-semibold text-[#98A2B3]"
             >
               Password
             </label>
@@ -97,13 +97,13 @@ export default function LoginPage({ onSwitchToSignUp }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full rounded-2xl bg-white py-3 pr-12 pl-4 text-sm text-[#16181D] shadow-xs focus:outline-none"
+                className="w-full rounded-2xl bg-white/[0.06] py-3 pr-12 pl-4 text-sm text-[#F3F5F9] shadow-xs focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute inset-y-0 right-1 flex min-h-[44px] w-10 cursor-pointer items-center justify-center rounded-xl text-[#5B6472] hover:text-[#16181D]"
+                className="absolute inset-y-0 right-1 flex min-h-[44px] w-10 cursor-pointer items-center justify-center rounded-xl text-[#98A2B3] hover:text-[#F3F5F9]"
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -124,7 +124,7 @@ export default function LoginPage({ onSwitchToSignUp }) {
           {errorMsg && (
             <p
               role="alert"
-              className="rounded-2xl bg-[#FBE0E0] p-3 text-xs font-medium text-[#B42318]"
+              className="rounded-2xl bg-[#3A1D20] p-3 text-xs font-medium text-[#FF8A80]"
             >
               {errorMsg}
             </p>
@@ -133,7 +133,7 @@ export default function LoginPage({ onSwitchToSignUp }) {
           {infoMsg && (
             <p
               role="status"
-              className="rounded-2xl bg-[#DDF0E4] p-3 text-xs font-medium text-[#1D6B3A]"
+              className="rounded-2xl bg-[#17342A] p-3 text-xs font-medium text-[#5EE0A0]"
             >
               {infoMsg}
             </p>
@@ -153,7 +153,7 @@ export default function LoginPage({ onSwitchToSignUp }) {
             type="button"
             disabled={busy}
             onClick={onSwitchToSignUp}
-            className="rs-pill-btn cursor-pointer px-5 py-2.5 text-xs text-[#16181D] transition hover:brightness-95"
+            className="rs-pill-btn cursor-pointer px-5 py-2.5 text-xs text-[#F3F5F9] transition hover:brightness-95"
           >
             New here? Create an account
           </button>

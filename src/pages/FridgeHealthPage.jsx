@@ -45,28 +45,28 @@ function formatTimeShort(ts) {
 
 function SensorLineChart({ title, data, dataKey, unit, strokeColor }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-xs">
+    <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-4">
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-sm font-bold text-[#16181D]">{title}</h3>
-        <span className="text-xs font-medium text-[#6B7280]">Last 24h</span>
+        <h3 className="text-sm font-bold text-[#F3F5F9]">{title}</h3>
+        <span className="text-xs font-medium text-[#98A2B3]">Last 24h</span>
       </div>
       {data.length === 0 ? (
-        <p className="py-8 text-center text-xs text-[#6B7280]">
+        <p className="py-8 text-center text-xs text-[#98A2B3]">
           No data yet. Readings from your ESP32 will appear here.
         </p>
       ) : (
         <div className="h-44 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 6, right: 10, left: -18, bottom: 0 }}>
-              <CartesianGrid stroke="#E8E8EB" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke="#262B36" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="timeLabel"
-                tick={{ fontSize: 10, fill: '#6B7280' }}
+                tick={{ fontSize: 10, fill: '#98A2B3' }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
-                tick={{ fontSize: 10, fill: '#6B7280' }}
+                tick={{ fontSize: 10, fill: '#98A2B3' }}
                 axisLine={false}
                 tickLine={false}
                 width={42}
@@ -74,6 +74,8 @@ function SensorLineChart({ title, data, dataKey, unit, strokeColor }) {
               <Tooltip
                 contentStyle={{
                   borderRadius: '14px',
+                  backgroundColor: '#1B1F29',
+                  color: '#F3F5F9',
                   border: 'none',
                   boxShadow: '0 8px 20px rgba(20,38,60,0.14)',
                   fontSize: '12px',
@@ -211,8 +213,8 @@ export default function FridgeHealthPage() {
       <section className="rs-card p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-[#16181D]">Fridge Health</h1>
-            <p className="mt-0.5 text-xs text-[#5B6472]">
+            <h1 className="text-2xl font-bold text-[#F3F5F9]">Fridge Health</h1>
+            <p className="mt-0.5 text-xs text-[#98A2B3]">
               Live ESP32 shelf &amp; air quality monitor
             </p>
           </div>
@@ -220,8 +222,8 @@ export default function FridgeHealthPage() {
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
               isOnline
-                ? 'bg-[#DDF0E4] text-[#1D6B3A]'
-                : 'bg-[#E8E8EB] text-[#4A5568]'
+                ? 'bg-[#17342A] text-[#5EE0A0]'
+                : 'bg-[#262B36] text-[#98A2B3]'
             }`}
           >
             {isOnline ? <Wifi size={14} /> : <WifiOff size={14} />}
@@ -235,44 +237,44 @@ export default function FridgeHealthPage() {
 
         {/* Four Live Sensor Cards */}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl bg-white p-4 shadow-xs">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5B6472]">
+          <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-4">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#98A2B3]">
               <Scale size={14} className="text-[#4C8DF6]" />
               Shelf weight
             </div>
-            <div className="mt-1.5 text-lg font-bold text-[#16181D] sm:text-xl">
+            <div className="mt-2 text-3xl font-semibold tracking-tight text-[#F3F5F9]">
               {readings?.weightG !== undefined ? `${readings.weightG} g` : 'No data yet'}
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white p-4 shadow-xs">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5B6472]">
+          <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-4">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#98A2B3]">
               <Thermometer size={14} className="text-[#F28C28]" />
               Temperature
             </div>
-            <div className="mt-1.5 text-lg font-bold text-[#16181D] sm:text-xl">
+            <div className="mt-2 text-3xl font-semibold tracking-tight text-[#F3F5F9]">
               {readings?.tempC !== undefined ? `${readings.tempC} °C` : 'No data yet'}
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white p-4 shadow-xs">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5B6472]">
+          <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-4">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#98A2B3]">
               <Droplets size={14} className="text-[#4C8DF6]" />
               Humidity
             </div>
-            <div className="mt-1.5 text-lg font-bold text-[#16181D] sm:text-xl">
+            <div className="mt-2 text-3xl font-semibold tracking-tight text-[#F3F5F9]">
               {readings?.humidityPct !== undefined
                 ? `${readings.humidityPct}%`
                 : 'No data yet'}
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white p-4 shadow-xs">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5B6472]">
+          <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-4">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#98A2B3]">
               <Wind size={14} className="text-[#7C5DFA]" />
               Gas level
             </div>
-            <div className="mt-1.5 text-lg font-bold text-[#16181D]">
+            <div className="mt-2 text-2xl font-semibold tracking-tight text-[#F3F5F9]">
               {gasChangeLabel}
             </div>
           </div>
@@ -281,39 +283,39 @@ export default function FridgeHealthPage() {
 
       {/* Freshness Summary + Alerts */}
       <section className="rs-card p-5 sm:p-7">
-        <h2 className="text-base font-bold text-[#16181D]">
+        <h2 className="text-base font-bold text-[#F3F5F9]">
           Freshness summary
         </h2>
         {items.length === 0 ? (
-          <p className="mt-2 rounded-2xl bg-white p-3.5 text-sm text-[#5B6472]">
+          <p className="mt-2 rounded-2xl bg-white/[0.06] p-3.5 text-sm text-[#98A2B3]">
             No food items tracked yet. Scan or add items on the Food List tab.
           </p>
         ) : (
           <div className="mt-3 grid grid-cols-3 gap-3">
-            <div className="rounded-2xl bg-[#DDF0E4] p-3.5 text-center">
-              <div className="text-2xl font-bold text-[#1D6B3A]">
+            <div className="rounded-2xl bg-[#17342A] p-3.5 text-center">
+              <div className="text-2xl font-bold text-[#5EE0A0]">
                 {freshnessSummary.fresh}
               </div>
-              <div className="text-xs font-semibold text-[#1D6B3A]">Fresh</div>
+              <div className="text-xs font-semibold text-[#5EE0A0]">Fresh</div>
             </div>
-            <div className="rounded-2xl bg-[#FCE7D6] p-3.5 text-center">
-              <div className="text-2xl font-bold text-[#9A4A0B]">
+            <div className="rounded-2xl bg-[#3A2A18] p-3.5 text-center">
+              <div className="text-2xl font-bold text-[#FFB066]">
                 {freshnessSummary['use-soon']}
               </div>
-              <div className="text-xs font-semibold text-[#9A4A0B]">Use soon</div>
+              <div className="text-xs font-semibold text-[#FFB066]">Use soon</div>
             </div>
-            <div className="rounded-2xl bg-[#FBE0E0] p-3.5 text-center">
-              <div className="text-2xl font-bold text-[#B42318]">
+            <div className="rounded-2xl bg-[#3A1D20] p-3.5 text-center">
+              <div className="text-2xl font-bold text-[#FF8A80]">
                 {freshnessSummary.spoiling}
               </div>
-              <div className="text-xs font-semibold text-[#B42318]">Spoiling</div>
+              <div className="text-xs font-semibold text-[#FF8A80]">Spoiling</div>
             </div>
           </div>
         )}
 
-        <h2 className="mt-6 text-base font-bold text-[#16181D]">Alerts</h2>
+        <h2 className="mt-6 text-base font-bold text-[#F3F5F9]">Alerts</h2>
         {alerts.length === 0 ? (
-          <p className="mt-2 rounded-2xl bg-white p-3.5 text-sm text-[#5B6472]">
+          <p className="mt-2 rounded-2xl bg-white/[0.06] p-3.5 text-sm text-[#98A2B3]">
             All good — no active freshness, temperature, or gas alerts.
           </p>
         ) : (
@@ -323,8 +325,8 @@ export default function FridgeHealthPage() {
                 key={al.id}
                 className={`flex items-start gap-2.5 rounded-2xl p-3 text-sm font-medium ${
                   al.severity === 'high'
-                    ? 'bg-[#FBE0E0] text-[#B42318]'
-                    : 'bg-[#FCE7D6] text-[#9A4A0B]'
+                    ? 'bg-[#3A1D20] text-[#FF8A80]'
+                    : 'bg-[#3A2A18] text-[#FFB066]'
                 }`}
               >
                 <AlertTriangle size={16} className="mt-0.5 shrink-0" />
@@ -337,7 +339,7 @@ export default function FridgeHealthPage() {
 
       {/* 24-Hour Line Charts */}
       <section className="rs-card space-y-3 p-5 sm:p-7">
-        <h2 className="text-base font-bold text-[#16181D]">
+        <h2 className="text-base font-bold text-[#F3F5F9]">
           24-hour sensor trends
         </h2>
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
@@ -369,15 +371,15 @@ export default function FridgeHealthPage() {
       <section className="rs-card p-5 sm:p-7">
         <div className="flex items-center gap-2">
           <SlidersHorizontal size={18} className="text-[#4C8DF6]" />
-          <h2 className="text-base font-bold text-[#16181D]">Calibration</h2>
+          <h2 className="text-base font-bold text-[#F3F5F9]">Calibration</h2>
         </div>
 
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl bg-white p-3.5">
-            <div className="text-xs font-medium text-[#5B6472]">
+          <div className="rounded-2xl bg-white/[0.06] p-3.5">
+            <div className="text-xs font-medium text-[#98A2B3]">
               Gas baseline value
             </div>
-            <div className="mt-1 text-sm font-bold text-[#16181D]">
+            <div className="mt-1 text-sm font-bold text-[#F3F5F9]">
               {readings?.gasBaseline !== undefined
                 ? `${readings.gasBaseline} (warn at ${(
                     readings.gasBaseline * GAS_RISE_WARN
@@ -386,11 +388,11 @@ export default function FridgeHealthPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white p-3.5">
-            <div className="text-xs font-medium text-[#5B6472]">
+          <div className="rounded-2xl bg-white/[0.06] p-3.5">
+            <div className="text-xs font-medium text-[#98A2B3]">
               Load cell status
             </div>
-            <div className="mt-1 text-sm font-bold text-[#16181D]">
+            <div className="mt-1 text-sm font-bold text-[#F3F5F9]">
               {readings?.weightG !== undefined
                 ? 'Zeroed & active'
                 : 'Waiting for ESP32 device'}
@@ -399,7 +401,7 @@ export default function FridgeHealthPage() {
         </div>
 
         {!isFirebaseConfigured && (
-          <div className="mt-4 rounded-2xl bg-[#FCE7D6] p-4 text-sm text-[#7C3A0B]">
+          <div className="mt-4 rounded-2xl bg-[#3A2A18] p-4 text-sm text-[#FFB066]">
             Firebase is not configured yet. Add your values to <code>.env</code>{' '}
             and restart <code>npm run dev:all</code>.
           </div>

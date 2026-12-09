@@ -4,10 +4,10 @@ import recipesData from '../data/recipes.json';
 import { rankRecipes } from '../lib/recipes.js';
 
 const PLACEHOLDER_GRADIENTS = [
-  'from-[#C9D7FF] via-[#DCEEFB] to-[#DCCBFF]',
-  'from-[#DDF0E4] via-[#DCEEFB] to-[#E4E7FB]',
-  'from-[#FCE7D6] via-[#F7F0DC] to-[#FBE0E0]',
-  'from-[#E4E7FB] via-[#C9D7FF] to-[#DDF0E4]',
+  'from-[#1E3A8A] via-[#172A3D] to-[#5B3FD0]',
+  'from-[#17342A] via-[#172A3D] to-[#1D2340]',
+  'from-[#3A2A18] via-[#332E1C] to-[#3A1D20]',
+  'from-[#1D2340] via-[#1E3A8A] to-[#17342A]',
 ];
 
 export default function RecipeResultsPage({ items = [], queryLabel = '', onClose }) {
@@ -27,18 +27,18 @@ export default function RecipeResultsPage({ items = [], queryLabel = '', onClose
   return (
     <div className="space-y-4">
       {/* Top rounded search bar (08 reference) */}
-      <div className="flex items-center gap-3 rounded-[24px] bg-[#F4F4F6] px-4 py-3 shadow-[0_6px_20px_rgba(20,38,60,0.08)]">
+      <div className="flex items-center gap-3 rounded-[24px] bg-[#161922] px-4 py-3 shadow-[0_6px_20px_rgba(20,38,60,0.08)]">
         <button
           type="button"
           onClick={onClose}
           aria-label="Back to Food List"
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#16181D] transition hover:bg-[#E8E8EB]"
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#F3F5F9] transition hover:bg-[#262B36]"
         >
           <ChevronLeft size={22} />
         </button>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate border-b border-[#9AA4B2] pb-0.5 text-base font-medium text-[#16181D]">
+          <p className="truncate border-b border-[#6F7A8C] pb-0.5 text-base font-medium text-[#F3F5F9]">
             {headerText}
           </p>
         </div>
@@ -47,7 +47,7 @@ export default function RecipeResultsPage({ items = [], queryLabel = '', onClose
           type="button"
           onClick={onClose}
           aria-label="Clear search"
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#16181D] transition hover:bg-[#E8E8EB]"
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#F3F5F9] transition hover:bg-[#262B36]"
         >
           <X size={20} />
         </button>
@@ -86,10 +86,10 @@ export default function RecipeResultsPage({ items = [], queryLabel = '', onClose
                     />
                   ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
-                      <span className="line-clamp-2 text-base font-bold text-[#16181D]">
+                      <span className="line-clamp-2 text-base font-bold text-[#F3F5F9]">
                         {recipe.title}
                       </span>
-                      <span className="mt-2 rounded-full bg-white/85 px-3 py-0.5 text-[11px] font-semibold text-[#4A5568] shadow-xs">
+                      <span className="mt-2 rounded-full bg-white/[0.08] px-3 py-0.5 text-[11px] font-semibold text-[#98A2B3] shadow-xs">
                         Video coming soon
                       </span>
                     </div>
@@ -107,7 +107,7 @@ export default function RecipeResultsPage({ items = [], queryLabel = '', onClose
                 </div>
 
                 {/* Title (max 2 lines) */}
-                <h2 className="mt-2.5 line-clamp-2 text-[15px] leading-snug font-semibold text-[#16181D]">
+                <h2 className="mt-2.5 line-clamp-2 text-[15px] leading-snug font-semibold text-[#F3F5F9]">
                   {recipe.title}
                 </h2>
 
@@ -120,11 +120,11 @@ export default function RecipeResultsPage({ items = [], queryLabel = '', onClose
                       className="h-5 w-5 rounded-full object-cover"
                     />
                   ) : (
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E8E8EB] text-[10px] font-bold text-[#4A5568]">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#262B36] text-[10px] font-bold text-[#98A2B3]">
                       {(recipe.channelName || 'R')[0]}
                     </span>
                   )}
-                  <span className="text-xs text-[#6B7280]">
+                  <span className="text-xs text-[#98A2B3]">
                     {recipe.channelName}
                   </span>
                 </div>
@@ -132,21 +132,21 @@ export default function RecipeResultsPage({ items = [], queryLabel = '', onClose
                 {/* Missing ingredients chips */}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {recipe.missingIngredients.length === 0 ? (
-                    <span className="rounded-full bg-[#DDF0E4] px-2.5 py-0.5 text-[11px] font-semibold text-[#1D6B3A]">
+                    <span className="rounded-full bg-[#17342A] px-2.5 py-0.5 text-[11px] font-semibold text-[#5EE0A0]">
                       All ingredients ready
                     </span>
                   ) : (
                     recipe.missingIngredients.slice(0, 3).map((ing) => (
                       <span
                         key={ing}
-                        className="rounded-full bg-[#E8E8EB] px-2.5 py-0.5 text-[11px] font-medium text-[#4A5568]"
+                        className="rounded-full bg-[#262B36] px-2.5 py-0.5 text-[11px] font-medium text-[#98A2B3]"
                       >
                         Missing: {ing}
                       </span>
                     ))
                   )}
                   {recipe.missingIngredients.length > 3 && (
-                    <span className="rounded-full bg-[#E8E8EB] px-2.5 py-0.5 text-[11px] font-medium text-[#6B7280]">
+                    <span className="rounded-full bg-[#262B36] px-2.5 py-0.5 text-[11px] font-medium text-[#98A2B3]">
                       +{recipe.missingIngredients.length - 3} more
                     </span>
                   )}
@@ -164,7 +164,7 @@ export default function RecipeResultsPage({ items = [], queryLabel = '', onClose
           onClick={() => setActiveVideo(null)}
         >
           <div
-            className="rs-slide-up w-full max-w-2xl overflow-hidden rounded-[28px] bg-[#16181D] shadow-2xl"
+            className="rs-slide-up w-full max-w-2xl overflow-hidden rounded-[28px] bg-[#F3F5F9] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3 text-white">

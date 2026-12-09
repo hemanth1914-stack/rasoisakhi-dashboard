@@ -134,12 +134,12 @@ export default function CheckItemsPopup({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="rs-slide-up w-full max-w-lg rounded-[30px] bg-white p-6 shadow-[0_20px_50px_rgba(16,32,52,0.28)]"
+          className="rs-slide-up w-full max-w-lg rounded-[30px] bg-white/[0.06] p-6 shadow-[0_20px_50px_rgba(16,32,52,0.28)]"
         >
-          <h2 className="text-xl font-bold tracking-tight text-[#16181D]">
+          <h2 className="text-xl font-bold tracking-tight text-[#F3F5F9]">
             {titleText}
           </h2>
-          <p className="mt-1 text-xs text-[#5B6472]">
+          <p className="mt-1 text-xs text-[#98A2B3]">
             Tap any item to edit its name, category, or expiry.
           </p>
 
@@ -155,7 +155,7 @@ export default function CheckItemsPopup({
                   className="group flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 focus:outline-none"
                 >
                   <div
-                    className={`rs-squircle relative flex h-20 w-20 items-center justify-center overflow-hidden bg-[#F4F4F6] shadow-sm transition-transform duration-150 group-active:scale-95 ${
+                    className={`rs-squircle relative flex h-20 w-20 items-center justify-center overflow-hidden bg-[#161922] shadow-sm transition-transform duration-150 group-active:scale-95 ${
                       needsCheck ? 'ring-2 ring-[#F28C28]' : ''
                     }`}
                   >
@@ -176,7 +176,7 @@ export default function CheckItemsPopup({
                       </span>
                     )}
                   </div>
-                  <span className="line-clamp-1 w-full text-center text-xs font-medium text-[#3A414C]">
+                  <span className="line-clamp-1 w-full text-center text-xs font-medium text-[#2B313D]">
                     {item.name}
                   </span>
                 </button>
@@ -185,7 +185,7 @@ export default function CheckItemsPopup({
           </div>
 
           {unconfirmedCount > 0 && !errorMsg && (
-            <p className="mt-2 text-xs font-semibold text-[#9A4A0B]">
+            <p className="mt-2 text-xs font-semibold text-[#FFB066]">
               {unconfirmedCount} item{unconfirmedCount === 1 ? '' : 's'} marked
               &ldquo;Check this&rdquo; — tap to confirm before saving.
             </p>
@@ -194,7 +194,7 @@ export default function CheckItemsPopup({
           {errorMsg && (
             <p
               role="alert"
-              className="mt-2 rounded-xl bg-[#FBE0E0] p-2.5 text-xs font-medium text-[#B42318]"
+              className="mt-2 rounded-xl bg-[#3A1D20] p-2.5 text-xs font-medium text-[#FF8A80]"
             >
               {errorMsg}
             </p>
@@ -206,7 +206,7 @@ export default function CheckItemsPopup({
               type="button"
               disabled={busy}
               onClick={onClose}
-              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
+              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#F3F5F9] transition hover:brightness-95"
             >
               Close
             </button>
@@ -214,7 +214,7 @@ export default function CheckItemsPopup({
               type="button"
               disabled={busy || draftItems.length === 0 || unconfirmedCount > 0}
               onClick={handleGoToFoodList}
-              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#F3F5F9] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? 'Saving…' : 'Go to food list'}
             </button>
@@ -222,7 +222,7 @@ export default function CheckItemsPopup({
               type="button"
               disabled={busy || draftItems.length === 0}
               onClick={handleAddToShopping}
-              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#F3F5F9] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Add to shopping list
             </button>

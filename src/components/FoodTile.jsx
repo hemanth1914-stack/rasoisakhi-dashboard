@@ -74,7 +74,7 @@ export default function FoodTile({
     >
       <div
         className={`rs-squircle relative flex aspect-square w-full items-center justify-center overflow-hidden shadow-[0_4px_12px_rgba(20,38,60,0.14)] transition-transform duration-150 group-active:scale-95 ${tileBg} ${
-          selected ? 'ring-2 ring-white ring-offset-2 ring-offset-[#6B88A6]' : ''
+          selected ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0B0D12]' : ''
         }`}
       >
         {item.thumbnail ? (
@@ -98,8 +98,8 @@ export default function FoodTile({
           <span
             className={`absolute top-1.5 left-1.5 flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
               selected
-                ? 'bg-white text-[#16181D] shadow-sm'
-                : 'border-[1.5px] border-white/90 bg-[#3A414C]/65'
+                ? 'bg-[#4C8DF6] text-white shadow-sm'
+                : 'border-[1.5px] border-white/90 bg-[#2B313D]/65'
             }`}
           >
             {selected && <Check size={14} strokeWidth={3} />}

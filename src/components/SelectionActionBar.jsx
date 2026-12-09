@@ -36,7 +36,7 @@ export default function SelectionActionBar({
     <div
       role="toolbar"
       aria-label="Selection actions"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#D8DCE2] bg-[#F4F4F6] px-2 pt-2.5 pb-4 shadow-[0_-8px_24px_rgba(20,38,60,0.12)]"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#3A4150] bg-[#161922] px-2 pt-2.5 pb-4 shadow-[0_-8px_24px_rgba(20,38,60,0.12)]"
     >
       <div className="mx-auto grid max-w-4xl grid-cols-4 gap-1">
         {actions.map(({ label, icon: Icon, onClick }) => (
@@ -45,10 +45,10 @@ export default function SelectionActionBar({
             type="button"
             disabled={disabled}
             onClick={onClick}
-            className="flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[#16181D] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[#F3F5F9] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Icon size={22} strokeWidth={1.8} />
-            <span className="text-center text-[11px] leading-tight font-medium text-[#3A414C]">
+            <span className="text-center text-[11px] leading-tight font-medium text-[#2B313D]">
               {label}
             </span>
           </button>
