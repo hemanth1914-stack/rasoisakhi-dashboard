@@ -8,7 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "server": "npm --prefix server run dev",
-    "dev:all": "concurrently -n web,api -c cyan,magenta \"npm run dev\" \"npm run server\""
+    "dev:all": "concurrently -n web,api -c cyan,magenta \"npm run dev\" \"npm run server\"",
+    "recipes:index": "node scripts/recipe-indexer/index.js",
+    "recipes:test": "node scripts/recipe-indexer/index.js --test",
+    "recipes:refresh": "node scripts/recipe-indexer/index.js --refresh"
   },
   "keywords": [],
   "author": "",

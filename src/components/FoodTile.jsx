@@ -23,7 +23,10 @@ export default function FoodTile({
   const startPosRef = useRef({ x: 0, y: 0 });
 
   const tileBg = CATEGORY_TILE_BG[item.category] || 'bg-[#F7F0DC]';
-  const showExpiryDot = freshness === 'use-soon' || freshness === 'spoiling';
+  const showExpiryDot =
+    freshness === 'use-soon' ||
+    freshness === 'likely-spoiling' ||
+    freshness === 'spoilt';
 
   function clearTimer() {
     if (timerRef.current) {
@@ -106,11 +109,19 @@ export default function FoodTile({
           </span>
         )}
 
-        {/* Top-right orange dot for use-soon / spoiling */}
+        {/* Top-right dot for use-soon / likely-spoiling / spoilt */}
         {showExpiryDot && (
           <span
-            title={freshness === 'spoiling' ? 'Expired' : 'Use soon'}
-            className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-[#F28C28] ring-2 ring-white/80"
+            title={
+              freshness === 'spoilt'
+                ? 'Spoilt / Expired'
+                : freshness === 'likely-spoiling'
+                ? 'Likely spoiling'
+                : 'Use soon'
+            }
+            className={`absolute top-2 right-2 h-2.5 w-2.5 rounded-full ring-2 ring-white/80 ${
+              freshness === 'spoilt' ? 'bg-[#D92D20]' : 'bg-[#F28C28]'
+            }`}
           />
         )}
       </div>

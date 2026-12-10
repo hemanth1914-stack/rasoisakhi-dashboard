@@ -4,8 +4,10 @@ import {
   addItems,
   addToShopping,
   deleteItems,
+  subscribeGasBaseline,
   subscribeItems,
   subscribeLatestReadings,
+  subscribeReadingsHistory,
   updateItem,
 } from '../lib/db.js';
 import { computeFreshness, getDaysLeft } from '../lib/freshness.js';
@@ -26,6 +28,8 @@ export default function FoodListPage({ onOpenScan }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [readings, setReadings] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [gasBaseline, setGasBaseline] = useState(null);
   const [sortBy, setSortBy] = useState('expiring'); // 'expiring' | 'recent'
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -42,9 +46,13 @@ export default function FoodListPage({ onOpenScan }) {
       setLoading(false);
     });
     const unsubReadings = subscribeLatestReadings(setReadings);
+    const unsubHistory = subscribeReadingsHistory(setHistory);
+    const unsubBaseline = subscribeGasBaseline(setGasBaseline);
     return () => {
       unsubItems();
       unsubReadings();
+      unsubHistory();
+      unsubBaseline();
     };
   }, []);
 
@@ -290,7 +298,10 @@ export default function FoodListPage({ onOpenScan }) {
               <FoodTile
                 key={item.id}
                 item={item}
-                freshness={computeFreshness(item, readings)}
+                freshness={computeFreshness(item, readings, {
+                  history,
+                  gasBaseline,
+                })}
                 selectionMode={selectionMode}
                 selected={selectedIds.includes(item.id)}
                 onTap={handleTileTap}

@@ -1,0 +1,39 @@
+====================================================
+Rasoi-Sakhi Recipe Indexer Report
+Generated: 2026-12-08T16:26:11.973Z
+====================================================
+Channels processed:       3
+Channels not found:       0
+Videos found:             63
+Recipes kept:             48
+Skipped (not recipes):    2
+Skipped (shorts <60s):    13
+Skipped (unavailable):    0
+Removed (deleted):        0
+Low confidence / review:  3
+YouTube quota this run:   0 units
+YouTube quota today:      0 / 8000 units
+Gemini text calls:        50
+Gemini deep video calls:  0
+
+Top 20 Most Common Ingredients:
+   1. salt (43)
+   2. water (31)
+   3. oil (31)
+   4. green chilli (28)
+   5. turmeric (28)
+   6. onion (27)
+   7. garlic (22)
+   8. curry leaves (19)
+   9. tomato (18)
+  10. ginger (14)
+  11. ghee (14)
+  12. cumin seed (14)
+  13. mustard seeds (13)
+  14. coriander powder (13)
+  15. coriander (11)
+  16. chilli powder (10)
+  17. coriander leaf (10)
+  18. coconut (8)
+  19. kashmiri chilli (7)
+  20. clove (7)

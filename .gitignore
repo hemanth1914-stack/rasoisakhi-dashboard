@@ -9,6 +9,8 @@ server/node_modules/
 !.env.example
 secrets.h
 esp32/**/secrets.h
+scripts/recipe-indexer/.env
+scripts/recipe-indexer/cache/
 
 # Build outputs
 dist/

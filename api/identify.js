@@ -247,9 +247,12 @@ export default async function handler(req, res) {
       geminiRes = await callGemini(MODEL_NAME);
     }
 
-    if (geminiRes.status === 503 && FALLBACK_MODEL_NAME !== MODEL_NAME) {
+    if (
+      (geminiRes.status === 503 || geminiRes.status === 429) &&
+      FALLBACK_MODEL_NAME !== MODEL_NAME
+    ) {
       console.warn(
-        `[api/identify] ${MODEL_NAME} returned 503; falling back to ${FALLBACK_MODEL_NAME}`
+        `[api/identify] ${MODEL_NAME} returned ${geminiRes.status}; falling back to ${FALLBACK_MODEL_NAME}`
       );
       geminiRes = await callGemini(FALLBACK_MODEL_NAME);
     }
@@ -263,8 +266,7 @@ export default async function handler(req, res) {
       );
       const isModelError =
         status === 404 ||
-        detail.toLowerCase().includes('model') ||
-        detail.toLowerCase().includes('not found');
+        (status !== 429 && detail.toLowerCase().includes('not found'));
       return res.status(status === 503 ? 503 : 502).json({
         error: isModelError
           ? `Gemini rejected MODEL_NAME ("${MODEL_NAME}"). Please update MODEL_NAME. (${detail})`

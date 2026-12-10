@@ -196,6 +196,17 @@ void setupFirebase() {
   Serial.println(readyNow ? "true" : "false");
 }
 
+// Read MQ-135 gas sensor averaged over 20 samples (10 ms apart) to reduce ADC noise
+int readSmoothedGasRaw() {
+  long sum = 0;
+  const int SAMPLES = 20;
+  for (int i = 0; i < SAMPLES; i++) {
+    sum += analogRead(MQ135_PIN);
+    delay(10);
+  }
+  return (int)(sum / SAMPLES);
+}
+
 // Build JSON payload, skipping any NaN or failed sensor readings
 bool buildReadingsJson(FirebaseJson& json, float temperature, float humidity, int gasValue, float weight, bool loadReady) {
   uint64_t nowMs = getEpochMs();
@@ -369,8 +380,8 @@ void loop() {
   float temperature = dht.readTemperature();
   float humidity = dht.readHumidity();
 
-  // Read MQ135
-  int gasValue = analogRead(MQ135_PIN);
+  // Read MQ135 (20-sample average, 10ms apart)
+  int gasValue = readSmoothedGasRaw();
 
   // Read Load Cell
   float weight = 0.0;

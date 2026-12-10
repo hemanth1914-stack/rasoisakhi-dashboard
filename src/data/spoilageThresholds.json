@@ -1,0 +1,47 @@
+{
+  "_note": "Initial editable spoilage thresholds per food category. Adjust based on your fridge and MQ-135 calibration.",
+  "default": {
+    "gasWarnPct": 10,
+    "gasSpoilPct": 25,
+    "maxSafeTempC": 5,
+    "highHumidityPct": 85
+  },
+  "categories": {
+    "Fruits & Vegetables": {
+      "gasWarnPct": 10,
+      "gasSpoilPct": 25,
+      "maxSafeTempC": 5,
+      "highHumidityPct": 85
+    },
+    "Dairy & Eggs": {
+      "gasWarnPct": 10,
+      "gasSpoilPct": 25,
+      "maxSafeTempC": 5,
+      "highHumidityPct": 85
+    },
+    "Cooked & Leftovers": {
+      "gasWarnPct": 10,
+      "gasSpoilPct": 25,
+      "maxSafeTempC": 5,
+      "highHumidityPct": 85
+    },
+    "Meat & Seafood": {
+      "gasWarnPct": 10,
+      "gasSpoilPct": 25,
+      "maxSafeTempC": 5,
+      "highHumidityPct": 85
+    },
+    "Pantry": {
+      "gasWarnPct": 10,
+      "gasSpoilPct": 25,
+      "maxSafeTempC": 5,
+      "highHumidityPct": 85
+    },
+    "Drinks": {
+      "gasWarnPct": 10,
+      "gasSpoilPct": 25,
+      "maxSafeTempC": 5,
+      "highHumidityPct": 85
+    }
+  }
+}

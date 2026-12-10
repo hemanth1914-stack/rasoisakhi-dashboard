@@ -219,3 +219,40 @@ export function subscribeShopping(callback) {
     callback(list);
   });
 }
+
+// Private per-user profile & preferences: /users/{uid}/profile
+export function subscribeUserProfile(callback) {
+  const uid = getUid();
+  if (!isFirebaseConfigured || !db || !uid) {
+    callback(null);
+    return () => {};
+  }
+  return onValue(ref(db, `users/${uid}/profile`), (snap) => {
+    callback(snap.val() || null);
+  });
+}
+
+export async function updateUserProfile(updates) {
+  if (!db) throw new Error('Firebase is not configured.');
+  const uid = requireUid();
+  await update(ref(db, `users/${uid}/profile`), updates);
+}
+
+// Per-user gas baseline setting: /users/{uid}/settings/gasBaseline
+export function subscribeGasBaseline(callback) {
+  const uid = getUid();
+  if (!isFirebaseConfigured || !db || !uid) {
+    callback(null);
+    return () => {};
+  }
+  return onValue(ref(db, `users/${uid}/settings/gasBaseline`), (snap) => {
+    const val = snap.val();
+    callback(typeof val === 'number' ? val : null);
+  });
+}
+
+export async function saveGasBaseline(baselineValue) {
+  if (!db) throw new Error('Firebase is not configured.');
+  const uid = requireUid();
+  await set(ref(db, `users/${uid}/settings/gasBaseline`), Number(baselineValue));
+}
