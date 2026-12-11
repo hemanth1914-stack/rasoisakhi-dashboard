@@ -10,6 +10,7 @@
     "server": "npm --prefix server run dev",
     "dev:all": "concurrently -n web,api -c cyan,magenta \"npm run dev\" \"npm run server\"",
     "recipes:index": "node scripts/recipe-indexer/index.js",
+    "recipes:500": "node scripts/recipe-indexer/index.js --limit=1300",
     "recipes:test": "node scripts/recipe-indexer/index.js --test",
     "recipes:refresh": "node scripts/recipe-indexer/index.js --refresh"
   },

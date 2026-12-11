@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { MailCheck, Scale } from 'lucide-react';
 import TopBar from './components/TopBar.jsx';
+import Sidebar from './components/Sidebar.jsx';
 import BottomNav from './components/BottomNav.jsx';
+import UserMenu from './components/UserMenu.jsx';
+import BrandMark from './components/BrandMark.jsx';
 import FoodListPage from './pages/FoodListPage.jsx';
 import ScanPage from './pages/ScanPage.jsx';
 import FoodNotePage from './pages/FoodNotePage.jsx';
@@ -12,11 +16,14 @@ import { useAuth } from './lib/auth.js';
 
 const WEIGHT_CHANGE_THRESHOLD_G = 20;
 const WEIGHT_STEADY_MS = 3000;
+const ONLINE_WINDOW_MS = 2 * 60 * 1000;
 
 export default function App() {
   const { user, loading, refreshUser } = useAuth();
-  const [authScreen, setAuthScreen] = useState('login'); // 'login' | 'signup'
+  const [authScreen, setAuthScreen] = useState('login');
   const [activeTab, setActiveTab] = useState('food-list');
+  const [latestReadings, setLatestReadings] = useState(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [weightPromptVisible, setWeightPromptVisible] = useState(false);
 
   const baselineWeightRef = useRef(null);
@@ -27,13 +34,20 @@ export default function App() {
   }, [activeTab, user]);
 
   useEffect(() => {
+    const tick = setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => clearInterval(tick);
+  }, []);
+
+  useEffect(() => {
     if (!user) {
       baselineWeightRef.current = null;
+      setLatestReadings(null);
       setWeightPromptVisible(false);
       return () => {};
     }
 
     const unsubscribe = subscribeLatestReadings((readings) => {
+      setLatestReadings(readings);
       const weight = readings?.weightG;
       if (typeof weight !== 'number') return;
 
@@ -57,14 +71,17 @@ export default function App() {
     };
   }, [user]);
 
+  const isOnline = Boolean(
+    latestReadings?.updatedAt &&
+      nowMs - latestReadings.updatedAt <= ONLINE_WINDOW_MS
+  );
+
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-[#8FAECB] to-[#B9D0E3] p-4">
-        <div className="rs-card px-8 py-6 text-center">
-          <div className="rs-squircle mx-auto flex h-12 w-12 items-center justify-center bg-gradient-to-br from-[#8FAECB] to-[#4C8DF6] text-white shadow-sm">
-            <span className="text-base font-bold tracking-tight">RS</span>
-          </div>
-          <p className="mt-3 text-sm font-semibold text-[#5B6472]">
+      <div className="flex min-h-dvh items-center justify-center bg-[var(--mk-bg)] p-4">
+        <div className="mk-card flex flex-col items-center px-8 py-6 text-center">
+          <BrandMark />
+          <p className="mt-3 text-[13px] font-medium text-[var(--mk-text-secondary)]">
             Checking your session…
           </p>
         </div>
@@ -89,60 +106,81 @@ export default function App() {
         return <FridgeHealthPage />;
       case 'food-list':
       default:
-        return <FoodListPage onOpenScan={() => setActiveTab('scan')} />;
+        return (
+          <FoodListPage
+            onOpenScan={() => setActiveTab('scan')}
+            latestReadings={latestReadings}
+            isOnline={isOnline}
+          />
+        );
     }
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-gradient-to-b from-[#8FAECB] to-[#B9D0E3]">
+    <div className="min-h-dvh bg-[var(--mk-bg)] text-[var(--mk-text-primary)]">
+      <Sidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        isOnline={isOnline}
+        latestReadings={latestReadings}
+      />
+
       <TopBar />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pt-3 pb-28">
-        {!user.emailVerified && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[22px] bg-[#FCE7D6] px-4 py-2.5 text-xs font-medium text-[#7C3A0B] shadow-xs">
-            <span>
-              Please verify your email. Check your inbox for the verification link.
-            </span>
-            <button
-              type="button"
-              onClick={() => refreshUser()}
-              className="min-h-[44px] cursor-pointer rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#16181D] shadow-xs transition hover:brightness-95"
-            >
-              I verified
-            </button>
+      <div className="lg:pl-[240px]">
+        <main className="mx-auto w-full max-w-[1200px] px-4 pt-4 pb-24 lg:px-6 lg:pt-6 lg:pb-10">
+          {/* Desktop top-right user avatar */}
+          <div className="mb-4 hidden items-center justify-end lg:flex">
+            <UserMenu />
           </div>
-        )}
 
-        {weightPromptVisible && activeTab !== 'scan' && (
-          <div className="rs-slide-up mb-3 flex items-center justify-between gap-3 rounded-[22px] bg-[#F4F4F6]/95 px-4 py-3 shadow-sm">
-            <p className="text-xs font-semibold text-[#16181D] sm:text-sm">
-              Weight changed. Scan the new item?
-            </p>
-            <div className="flex shrink-0 items-center gap-2">
+          {!user.emailVerified && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--mk-status-soon)]/30 bg-[var(--mk-status-soon-bg)] px-4 py-2.5 text-[13px] font-medium text-[var(--mk-status-soon)]">
+              <span className="flex items-center gap-2">
+                <MailCheck size={16} strokeWidth={1.75} />
+                Please verify your email. Check your inbox for the verification link.
+              </span>
               <button
                 type="button"
-                onClick={() => {
-                  setWeightPromptVisible(false);
-                  setActiveTab('scan');
-                }}
-                className="min-h-[44px] cursor-pointer rounded-full bg-[#4C8DF6] px-4 py-1.5 text-xs font-semibold text-white transition hover:brightness-105"
+                onClick={() => refreshUser()}
+                className="mk-btn-outline cursor-pointer px-3.5 py-1.5 text-[12px]"
               >
-                Scan
-              </button>
-              <button
-                type="button"
-                onClick={() => setWeightPromptVisible(false)}
-                aria-label="Dismiss weight prompt"
-                className="rs-pill-btn cursor-pointer px-3 py-1.5 text-xs text-[#5B6472]"
-              >
-                Dismiss
+                I verified
               </button>
             </div>
-          </div>
-        )}
+          )}
 
-        {renderPage()}
-      </main>
+          {weightPromptVisible && activeTab !== 'scan' && (
+            <div className="mk-slide-up mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--mk-accent)]/35 bg-[var(--mk-accent-soft)] px-4 py-2.5">
+              <p className="flex items-center gap-2 text-[13px] font-medium text-[var(--mk-text-primary)]">
+                <Scale size={16} strokeWidth={1.75} className="text-[var(--mk-accent)]" />
+                Weight changed. Scan the new item?
+              </p>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWeightPromptVisible(false);
+                    setActiveTab('scan');
+                  }}
+                  className="mk-btn-primary cursor-pointer px-4 py-1.5 text-[13px]"
+                >
+                  Scan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWeightPromptVisible(false)}
+                  className="mk-btn-ghost cursor-pointer px-3 py-1.5 text-[13px]"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
+          {renderPage()}
+        </main>
+      </div>
 
       <BottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
     </div>

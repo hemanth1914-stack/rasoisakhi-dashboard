@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ExternalLink,
   Play,
@@ -16,6 +18,7 @@ import {
   updateUserProfile,
 } from '../lib/db.js';
 import defaultStaplesData from '../data/pantryStaples.json';
+import Toast from '../components/Toast.jsx';
 
 function formatDuration(sec) {
   if (!sec || typeof sec !== 'number') return '';
@@ -40,9 +43,9 @@ function RecipeCard({ recipe, onOpen }) {
   return (
     <article
       onClick={() => onOpen(recipe)}
-      className="group flex cursor-pointer flex-col"
+      className="mk-card group flex cursor-pointer flex-col overflow-hidden transition hover:border-[var(--mk-border-strong)] hover:bg-[var(--mk-surface-hover)] active:scale-[0.98]"
     >
-      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[#E8E8EB] shadow-sm">
+      <div className="relative aspect-video w-full overflow-hidden bg-[var(--mk-surface-raised)]">
         {recipe.thumbnailUrl ? (
           <img
             src={recipe.thumbnailUrl}
@@ -51,56 +54,62 @@ function RecipeCard({ recipe, onOpen }) {
             className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#C9D7FF] to-[#DCCBFF] p-4 text-center">
-            <span className="line-clamp-2 text-sm font-bold text-[#16181D]">
+          <div className="flex h-full w-full items-center justify-center p-4 text-center">
+            <span className="line-clamp-2 text-[14px] font-semibold text-[var(--mk-text-primary)]">
               {titleText}
             </span>
           </div>
         )}
 
         {durationLabel && (
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white">
-            <span className="inline-flex h-3.5 w-5 items-center justify-center rounded-[3px] bg-[#FF0000]">
-              <Play size={8} fill="white" className="text-white" />
+          <span className="mk-chip tabular-nums absolute bottom-2 left-2 inline-flex items-center gap-1.5 bg-[var(--mk-bg)]/85 px-2 py-0.5 text-[11px] font-semibold text-[var(--mk-text-primary)]">
+            <span className="inline-flex h-3.5 w-5 items-center justify-center rounded-[3px] bg-[var(--mk-status-spoilt)]">
+              <Play size={8} fill="currentColor" className="text-[var(--mk-text-primary)]" />
             </span>
             {durationLabel}
           </span>
         )}
       </div>
 
-      <h3 className="mt-2.5 line-clamp-2 text-[15px] leading-snug font-semibold text-[#16181D]">
-        {titleText}
-      </h3>
+      <div className="flex flex-1 flex-col justify-between p-4">
+        <div>
+          <h3 className="line-clamp-2 text-[15px] leading-snug font-semibold text-[var(--mk-text-primary)]">
+            {titleText}
+          </h3>
 
-      <div className="mt-1.5 flex items-center gap-2">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E8E8EB] text-[10px] font-bold text-[#4A5568]">
-          {(recipe.channelName || 'R')[0]}
-        </span>
-        <span className="truncate text-xs text-[#6B7280]">
-          {recipe.channelName}
-        </span>
-      </div>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--mk-surface-raised)] text-[10px] font-semibold text-[var(--mk-text-secondary)]">
+              {(recipe.channelName || 'R')[0]}
+            </span>
+            <span className="truncate text-[12px] text-[var(--mk-text-muted)]">
+              {recipe.channelName}
+            </span>
+          </div>
+        </div>
 
-      {/* Ingredient chips */}
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {recipe.expiringUsed?.length > 0 && (
-          <span className="rounded-full bg-[#FCE7D6] px-2.5 py-0.5 text-[11px] font-semibold text-[#9A4A0B]">
-            Uses expiring:{' '}
-            {recipe.expiringUsed.slice(0, 2).map(formatExpiryChip).join(', ')}
-          </span>
-        )}
+        {/* Ingredient chips */}
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {recipe.expiringUsed?.length > 0 && (
+            <span className="mk-chip inline-flex items-center gap-1 bg-[var(--mk-status-spoiling-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--mk-status-spoiling)]">
+              <AlertTriangle size={11} strokeWidth={1.75} />
+              Uses expiring:{' '}
+              {recipe.expiringUsed.slice(0, 2).map(formatExpiryChip).join(', ')}
+            </span>
+          )}
 
-        {recipe.usedIngredients?.length > 0 && (
-          <span className="rounded-full bg-[#DDF0E4] px-2.5 py-0.5 text-[11px] font-semibold text-[#1D6B3A]">
-            Uses: {recipe.usedIngredients.slice(0, 3).join(', ')}
-          </span>
-        )}
+          {recipe.usedIngredients?.length > 0 && (
+            <span className="mk-chip inline-flex items-center gap-1 bg-[var(--mk-status-fresh-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--mk-status-fresh)]">
+              <CheckCircle2 size={11} strokeWidth={1.75} />
+              You have: {recipe.usedIngredients.slice(0, 3).join(', ')}
+            </span>
+          )}
 
-        {recipe.missingIngredients?.length > 0 && (
-          <span className="rounded-full bg-[#E8E8EB] px-2.5 py-0.5 text-[11px] font-medium text-[#4A5568]">
-            Missing: {recipe.missingIngredients.slice(0, 3).join(', ')}
-          </span>
-        )}
+          {recipe.missingIngredients?.length > 0 && (
+            <span className="mk-chip bg-[var(--mk-surface-raised)] px-2 py-0.5 text-[11px] font-medium text-[var(--mk-text-secondary)]">
+              Missing: {recipe.missingIngredients.slice(0, 3).join(', ')}
+            </span>
+          )}
+        </div>
       </div>
     </article>
   );
@@ -247,19 +256,19 @@ export default function RecipeResultsPage({
 
   return (
     <div className="space-y-4">
-      {/* Top rounded search bar (08 reference) */}
-      <div className="flex items-center gap-2.5 rounded-[24px] bg-[#F4F4F6] px-3.5 py-2.5 shadow-[0_6px_20px_rgba(20,38,60,0.08)] sm:px-4">
+      {/* Top search bar */}
+      <div className="mk-card flex items-center gap-2.5 px-3.5 py-2.5 sm:px-4">
         <button
           type="button"
           onClick={onClose}
           aria-label="Back to Food List"
-          className="flex min-h-[44px] w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#16181D] transition hover:bg-[#E8E8EB]"
+          className="mk-btn-ghost flex w-10 shrink-0 cursor-pointer items-center justify-center"
         >
-          <ChevronLeft size={22} />
+          <ChevronLeft size={20} strokeWidth={1.75} />
         </button>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate border-b border-[#9AA4B2] pb-0.5 text-base font-medium text-[#16181D]">
+          <p className="truncate border-b border-[var(--mk-border-strong)] pb-0.5 text-[15px] font-medium text-[var(--mk-text-primary)]">
             {headerText}
           </p>
         </div>
@@ -268,28 +277,28 @@ export default function RecipeResultsPage({
           type="button"
           onClick={openSettings}
           aria-label="Recipe settings"
-          className="flex min-h-[44px] w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#16181D] transition hover:bg-[#E8E8EB]"
+          className="mk-btn-ghost flex w-10 shrink-0 cursor-pointer items-center justify-center"
         >
-          <SlidersHorizontal size={18} />
+          <SlidersHorizontal size={18} strokeWidth={1.75} />
         </button>
 
         <button
           type="button"
           onClick={onClose}
           aria-label="Close recipe search"
-          className="flex min-h-[44px] w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#16181D] transition hover:bg-[#E8E8EB]"
+          className="mk-btn-ghost flex w-10 shrink-0 cursor-pointer items-center justify-center"
         >
-          <X size={20} />
+          <X size={20} strokeWidth={1.75} />
         </button>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2 px-1">
+      <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label="Filter by meal type"
           value={mealType}
           onChange={(e) => setMealType(e.target.value)}
-          className="rs-pill-btn cursor-pointer px-3.5 py-2 text-xs text-[#16181D] shadow-xs"
+          className="mk-input cursor-pointer px-3.5 py-2 text-[13px] font-medium focus:outline-none"
         >
           <option value="all">All meals</option>
           <option value="breakfast">Breakfast</option>
@@ -303,20 +312,20 @@ export default function RecipeResultsPage({
           type="button"
           onClick={() => setVegetarianOnly((v) => !v)}
           aria-pressed={vegetarianOnly}
-          className={`min-h-[44px] cursor-pointer rounded-full px-3.5 py-2 text-xs font-semibold shadow-xs transition ${
+          className={`min-h-[44px] cursor-pointer rounded-[12px] border px-3.5 py-2 text-[13px] font-semibold transition ${
             vegetarianOnly
-              ? 'bg-[#DDF0E4] text-[#1D6B3A]'
-              : 'bg-[#E8E8EB] text-[#16181D]'
+              ? 'border-[var(--mk-status-fresh)] bg-[var(--mk-status-fresh-bg)] text-[var(--mk-status-fresh)]'
+              : 'border-[var(--mk-border)] bg-[var(--mk-surface)] text-[var(--mk-text-secondary)]'
           }`}
         >
-          {vegetarianOnly ? '✓ Vegetarian only' : 'Vegetarian only'}
+          {vegetarianOnly ? 'Vegetarian only (On)' : 'Vegetarian only'}
         </button>
 
         <select
           aria-label="Maximum missing ingredients"
           value={maxMissingTotal}
           onChange={(e) => setMaxMissingTotal(Number(e.target.value))}
-          className="rs-pill-btn cursor-pointer px-3.5 py-2 text-xs text-[#16181D] shadow-xs"
+          className="mk-input tabular-nums cursor-pointer px-3.5 py-2 text-[13px] font-medium focus:outline-none"
         >
           <option value={1}>Max missing: 1</option>
           <option value={2}>Max missing: 2</option>
@@ -325,7 +334,7 @@ export default function RecipeResultsPage({
       </div>
 
       {availableChannels.length > 1 && (
-        <div className="flex flex-wrap items-center gap-1.5 px-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           {availableChannels.map((ch) => {
             const active = !excludedChannels.includes(ch.key);
             return (
@@ -333,10 +342,10 @@ export default function RecipeResultsPage({
                 key={ch.key}
                 type="button"
                 onClick={() => toggleChannel(ch.key)}
-                className={`min-h-[36px] cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                className={`mk-chip min-h-[36px] cursor-pointer border px-3 py-1 text-[12px] font-medium transition ${
                   active
-                    ? 'bg-white text-[#16181D] shadow-xs'
-                    : 'bg-[#E8E8EB]/60 text-[#6B7280] line-through'
+                    ? 'border-[var(--mk-border-strong)] bg-[var(--mk-surface)] text-[var(--mk-text-primary)]'
+                    : 'border-[var(--mk-border)] bg-[var(--mk-bg)] text-[var(--mk-text-muted)] line-through'
                 }`}
               >
                 {ch.name}
@@ -347,31 +356,29 @@ export default function RecipeResultsPage({
       )}
 
       {/* Results Card */}
-      <section className="rs-card space-y-6 p-5 sm:p-6">
+      <section className="mk-card space-y-6 p-5 sm:p-6">
         {indexLoading ? (
-          <p className="py-10 text-center text-sm font-medium text-[#5B6472]">
+          <p className="py-10 text-center text-[13px] font-medium text-[var(--mk-text-secondary)]">
             Loading recipe index…
           </p>
         ) : items.length === 0 ? (
-          <p className="py-10 text-center text-sm font-semibold text-[#5B6472]">
+          <p className="py-10 text-center text-[14px] font-semibold text-[var(--mk-text-secondary)]">
             Scan or add items first.
           </p>
         ) : indexNotFound || recipeIndex.length === 0 ? (
-          <p className="py-10 text-center text-sm font-semibold text-[#5B6472]">
+          <p className="py-10 text-center text-[14px] font-semibold text-[var(--mk-text-secondary)]">
             Run the recipe indexer first (<code>npm run recipes:index</code>).
           </p>
         ) : allTop.length === 0 ? (
-          <p className="py-10 text-center text-sm font-semibold text-[#5B6472]">
+          <p className="py-10 text-center text-[14px] font-semibold text-[var(--mk-text-secondary)]">
             Try adding more items or allow more missing ingredients.
           </p>
         ) : (
           <>
             {cookNow.length > 0 && (
               <div>
-                <h2 className="text-lg font-bold text-[#16181D]">
-                  You can cook now
-                </h2>
-                <div className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <h2 className="mk-section-title">Can cook now</h2>
+                <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {cookNow.map((recipe) => (
                     <RecipeCard
                       key={recipe.videoId}
@@ -385,10 +392,8 @@ export default function RecipeResultsPage({
 
             {almostThere.length > 0 && (
               <div>
-                <h2 className="text-lg font-bold text-[#16181D]">
-                  Almost there
-                </h2>
-                <div className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <h2 className="mk-section-title">Almost there</h2>
+                <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {almostThere.map((recipe) => (
                     <RecipeCard
                       key={recipe.videoId}
@@ -402,7 +407,7 @@ export default function RecipeResultsPage({
           </>
         )}
 
-        <p className="border-t border-[#E8E8EB] pt-3 text-center text-[11px] text-[#6B7280]">
+        <p className="border-t border-[var(--mk-border)] pt-3 text-center text-[12px] text-[var(--mk-text-muted)]">
           Suggestions are based on video titles and descriptions and may be
           incomplete.
         </p>
@@ -411,19 +416,19 @@ export default function RecipeResultsPage({
       {/* YouTube No-Cookie Embed Player Modal */}
       {activeVideo && activeVideo.videoId && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          className="mk-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
           onClick={() => setActiveVideo(null)}
         >
           <div
-            className="rs-slide-up w-full max-w-2xl overflow-hidden rounded-[28px] bg-[#16181D] shadow-2xl"
+            className="mk-modal mk-slide-up w-full max-w-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 px-5 py-3 text-white">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--mk-border)] px-5 py-3">
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-bold">
+                <h3 className="truncate text-[15px] font-semibold text-[var(--mk-text-primary)]">
                   {activeVideo.title || activeVideo.dishName}
                 </h3>
-                <p className="text-xs text-white/70">
+                <p className="text-[12px] text-[var(--mk-text-secondary)]">
                   by {activeVideo.channelName}
                 </p>
               </div>
@@ -431,13 +436,13 @@ export default function RecipeResultsPage({
                 type="button"
                 onClick={() => setActiveVideo(null)}
                 aria-label="Close video"
-                className="flex min-h-[44px] w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white"
+                className="mk-btn-ghost flex w-10 shrink-0 cursor-pointer items-center justify-center"
               >
-                <X size={18} />
+                <X size={18} strokeWidth={1.75} />
               </button>
             </div>
 
-            <div className="aspect-video w-full bg-black">
+            <div className="aspect-video w-full bg-[var(--mk-bg)]">
               <iframe
                 title={activeVideo.title || activeVideo.dishName}
                 src={`https://www.youtube-nocookie.com/embed/${activeVideo.videoId}?autoplay=1`}
@@ -447,14 +452,14 @@ export default function RecipeResultsPage({
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1F242D] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--mk-border)] bg-[var(--mk-surface-raised)] px-5 py-3">
               <a
                 href={`https://www.youtube.com/watch?v=${activeVideo.videoId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20"
+                className="mk-btn-outline inline-flex items-center gap-1.5 px-4 py-2 text-[12px]"
               >
-                <ExternalLink size={14} />
+                <ExternalLink size={14} strokeWidth={1.75} />
                 Open on YouTube
               </a>
 
@@ -462,16 +467,20 @@ export default function RecipeResultsPage({
                 type="button"
                 disabled={cookedVideoIds.includes(activeVideo.videoId)}
                 onClick={() => handleCookedThis(activeVideo)}
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-[#4C8DF6] px-5 py-2 text-xs font-semibold text-white transition hover:brightness-105 disabled:bg-[#1D6B3A]"
+                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[12px] px-5 py-2 text-[13px] font-semibold transition ${
+                  cookedVideoIds.includes(activeVideo.videoId)
+                    ? 'bg-[var(--mk-status-fresh-bg)] text-[var(--mk-status-fresh)]'
+                    : 'bg-[var(--mk-accent)] text-[var(--mk-accent-text)] hover:brightness-105'
+                }`}
               >
                 {cookedVideoIds.includes(activeVideo.videoId) ? (
                   <>
-                    <Check size={14} />
+                    <Check size={15} strokeWidth={2} />
                     Logged to FoodNote
                   </>
                 ) : (
                   <>
-                    <Utensils size={14} />
+                    <Utensils size={15} strokeWidth={1.75} />
                     I cooked this
                   </>
                 )}
@@ -484,61 +493,70 @@ export default function RecipeResultsPage({
       {/* Settings Modal */}
       {settingsOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+          className="mk-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
           onClick={() => !savingSettings && setSettingsOpen(false)}
         >
           <form
             onSubmit={handleSaveSettings}
             onClick={(e) => e.stopPropagation()}
-            className="rs-slide-up w-full max-w-md rounded-[30px] bg-white p-6 shadow-2xl"
+            className="mk-modal mk-slide-up w-full max-w-md overflow-hidden"
           >
-            <h2 className="text-lg font-bold text-[#16181D]">
-              Recipe Settings
-            </h2>
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--mk-border)] px-6 py-4">
+              <h2 className="mk-section-title">Recipe Settings</h2>
+              <button
+                type="button"
+                disabled={savingSettings}
+                onClick={() => setSettingsOpen(false)}
+                aria-label="Close settings"
+                className="mk-btn-ghost flex h-9 w-9 cursor-pointer items-center justify-center rounded-[10px]"
+              >
+                <X size={18} strokeWidth={1.75} />
+              </button>
+            </div>
 
-            <div className="mt-4 space-y-4">
-              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-[#F4F4F6] p-3.5">
-                <span className="text-sm font-semibold text-[#16181D]">
+            <div className="space-y-4 px-6 py-5">
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-[12px] border border-[var(--mk-border)] bg-[var(--mk-surface-raised)] p-3.5">
+                <span className="text-[14px] font-medium text-[var(--mk-text-primary)]">
                   Vegetarian recipes only
                 </span>
                 <input
                   type="checkbox"
                   checked={vegDraft}
                   onChange={(e) => setVegDraft(e.target.checked)}
-                  className="h-5 w-5 accent-[#4C8DF6]"
+                  className="h-5 w-5 accent-[var(--mk-accent)]"
                 />
               </label>
 
               <div>
-                <label
-                  htmlFor="staples-input"
-                  className="block text-xs font-semibold text-[#4A5568]"
-                >
-                  My pantry staples (comma-separated, never counted as missing)
+                <label htmlFor="staples-input" className="mk-overline block">
+                  My pantry staples
                 </label>
                 <textarea
                   id="staples-input"
                   rows={3}
                   value={staplesDraft}
                   onChange={(e) => setStaplesDraft(e.target.value)}
-                  className="mt-1.5 w-full rounded-2xl bg-[#F4F4F6] p-3 text-sm text-[#16181D] focus:outline-none"
+                  className="mk-input mt-1.5 w-full p-3 text-[13px] focus:outline-none"
                 />
+                <p className="mt-1 text-[12px] text-[var(--mk-text-muted)]">
+                  Comma-separated items that are never counted as missing.
+                </p>
               </div>
             </div>
 
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="flex justify-end gap-2.5 border-t border-[var(--mk-border)] bg-[var(--mk-surface-raised)]/50 px-6 py-4">
               <button
                 type="button"
                 disabled={savingSettings}
                 onClick={() => setSettingsOpen(false)}
-                className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#16181D]"
+                className="mk-btn-outline cursor-pointer px-5 py-2 text-[13px]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingSettings}
-                className="min-h-[44px] cursor-pointer rounded-full bg-[#4C8DF6] px-6 py-2.5 text-sm font-semibold text-white"
+                className="mk-btn-primary cursor-pointer px-6 py-2 text-[13px]"
               >
                 {savingSettings ? 'Saving…' : 'Save'}
               </button>
@@ -547,14 +565,7 @@ export default function RecipeResultsPage({
         </div>
       )}
 
-      {toast && (
-        <div
-          role="status"
-          className="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit rounded-full bg-[#16181D]/90 px-5 py-2.5 text-xs font-semibold text-white shadow-lg"
-        >
-          {toast}
-        </div>
-      )}
+      <Toast message={toast} variant="success" onClose={() => setToast('')} />
     </div>
   );
 }

@@ -12,7 +12,7 @@
 #include <addons/TokenHelper.h>
 #include <addons/RTDBHelper.h>
 
-// Keep all WiFi & Firebase passwords in secrets.h (never in this file)
+// Keep Firebase API key, DB URL, and device email/password in secrets.h
 #include "secrets.h"
 
 // ----------------------------
@@ -29,16 +29,23 @@ const int GAS_BASELINE = 135;
 // Connect one leg of your push button to this GPIO pin and the other leg to GND.
 // Change 27 to whichever free GPIO pin you used on your ESP32.
 #define TARE_BUTTON_PIN 27
+const unsigned long BOOT_WIFI_RESET_HOLD_MS = 10000UL; // Hold 10s at boot to clear WiFi
 
 // ----------------------------
-// UPLOAD & RECONNECT TIMERS
+// UPLOAD, WIFI & RECONNECT TIMERS
 // ----------------------------
-const unsigned long UPLOAD_LATEST_INTERVAL_MS = 30000UL;   // Every 30 seconds
-const unsigned long UPLOAD_HISTORY_INTERVAL_MS = 300000UL; // Every 5 minutes
-const unsigned long WIFI_RETRY_INTERVAL_MS = 15000UL;      // Reconnect check every 15s
-const unsigned long FIREBASE_RETRY_INTERVAL_MS = 30000UL;   // Never retry Firebase > once per 30s
-const unsigned long FIREBASE_LOGIN_LOCKOUT_MS = 600000UL;   // Pause 10 min on INVALID_LOGIN_CREDENTIALS
-const unsigned long FIREBASE_TOO_MANY_MS = 1800000UL;       // Pause 30 min on TOO_MANY_ATTEMPTS_TRY_LATER
+const unsigned long SENSOR_READ_INTERVAL_MS = 2000UL;     // DHT22 needs >= 2s between reads
+const unsigned long UPLOAD_LATEST_INTERVAL_MS = 30000UL;  // Every 30 seconds
+const unsigned long UPLOAD_HISTORY_INTERVAL_MS = 300000UL;// Every 5 minutes
+const unsigned long WIFI_BOOT_TIMEOUT_MS = 20000UL;       // Wait 20s at boot before hotspot
+const unsigned long WIFI_RETRY_INTERVAL_MS = 30000UL;     // Try reconnecting every 30s
+const unsigned long WIFI_LOST_PORTAL_MS = 180000UL;       // Start hotspot after 3 min offline
+const unsigned long NTP_RETRY_INTERVAL_MS = 15000UL;      // Retry NTP every 15s if not synced
+const unsigned long FIREBASE_RETRY_INTERVAL_MS = 30000UL; // Never retry Firebase > once per 30s
+const unsigned long FIREBASE_LOGIN_LOCKOUT_MS = 600000UL; // Pause 10 min on INVALID_LOGIN_CREDENTIALS
+const unsigned long FIREBASE_TOO_MANY_MS = 1800000UL;     // Pause 30 min on TOO_MANY_ATTEMPTS_TRY_LATER
+
+const char* SETUP_HOTSPOT_NAME = "RasoiSakhi-Setup";
 
 // India Standard Time (UTC+5:30 = 5 * 3600 + 30 * 60 = 19800 seconds)
 const long GMT_OFFSET_SEC = 19800;
@@ -75,8 +82,14 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 bool oledReady = false;
 
 // ----------------------------
-// FIREBASE OBJECTS
+// WIFI & FIREBASE STATE
 // ----------------------------
+WiFiManager wm;
+bool wifiPortalActive = false;
+bool wasWifiConnected = false;
+bool ntpStarted = false;
+bool ntpConfirmed = false;
+
 FirebaseData fbdo;
 FirebaseAuth auth;
 FirebaseConfig config;
@@ -84,11 +97,41 @@ bool firebaseReady = false;
 bool firebaseAuthConfirmed = false;
 bool firebaseLoginError = false;
 
+unsigned long lastSensorReadMs = 0;
 unsigned long lastLatestUploadMs = 0;
 unsigned long lastHistoryUploadMs = 0;
 unsigned long lastWifiRetryMs = 0;
+unsigned long wifiDisconnectedSinceMs = 0;
+unsigned long lastNtpAttemptMs = 0;
 unsigned long lastTarePressMs = 0;
 unsigned long nextFirebaseAttemptMs = 0;
+
+String serialInputBuffer = "";
+
+// Latest sensor values kept for OLED display
+float lastTempC = NAN;
+float lastHumidityPct = NAN;
+int lastGasRaw = 0;
+float lastWeightG = 0.0;
+bool lastLoadReady = false;
+
+void showOledMessage(const char* line1, const char* line2 = nullptr, const char* line3 = nullptr) {
+  if (!oledReady) return;
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0, 12);
+  display.println(line1);
+  if (line2) {
+    display.setCursor(0, 26);
+    display.println(line2);
+  }
+  if (line3) {
+    display.setCursor(0, 40);
+    display.println(line3);
+  }
+  display.display();
+}
 
 // Custom token status callback: prints real token status, UID on success, and enforces lockouts
 void onFirebaseTokenStatus(TokenInfo info) {
@@ -104,7 +147,7 @@ void onFirebaseTokenStatus(TokenInfo info) {
       Serial.println("ready");
       firebaseAuthConfirmed = true;
       firebaseLoginError = false;
-      Serial.print("Logged in as device. UID: ");
+      Serial.print("Step 3: Firebase ready! Logged in as device. UID: ");
       Serial.println(auth.token.uid.c_str());
       break;
     case token_status_error: {
@@ -127,7 +170,7 @@ void onFirebaseTokenStatus(TokenInfo info) {
         Serial.println("Pausing Firebase retries for 30 minutes. Sensors & OLED stay active.\n");
       } else {
         nextFirebaseAttemptMs = millis() + FIREBASE_RETRY_INTERVAL_MS;
-        Serial.println("Waiting 30 seconds before retrying.");
+        Serial.println("Waiting 30 seconds before retrying Firebase login.");
       }
       break;
     }
@@ -147,33 +190,73 @@ uint64_t getEpochMs() {
   return (uint64_t)tv.tv_sec * 1000ULL + (uint64_t)(tv.tv_usec / 1000ULL);
 }
 
-bool syncNtpTime(unsigned long timeoutMs = 10000UL) {
-  configTime(GMT_OFFSET_SEC, DAYLIGHT_OFFSET_SEC, "pool.ntp.org", "time.nist.gov");
-  Serial.print("Syncing NTP time (IST)");
-  unsigned long start = millis();
-  while (getEpochMs() == 0 && (millis() - start < timeoutMs)) {
-    delay(250);
-    Serial.print(".");
+void startWifiSetupPortal() {
+  if (wifiPortalActive) return;
+  Serial.print("Starting non-blocking WiFi setup hotspot: ");
+  Serial.println(SETUP_HOTSPOT_NAME);
+  Serial.println("Join this WiFi on your phone and open 192.168.4.1 to enter your WiFi.");
+
+  wm.setConfigPortalBlocking(false);
+  wm.setConfigPortalTimeout(0); // Stay open while reading sensors until WiFi is configured
+  wm.startConfigPortal(SETUP_HOTSPOT_NAME);
+  wifiPortalActive = true;
+}
+
+void clearSavedWifiAndStartPortal() {
+  Serial.println("Clearing saved WiFi credentials...");
+  showOledMessage("Clearing saved WiFi...", "Starting setup hotspot");
+
+  firebaseReady = false;
+  firebaseAuthConfirmed = false;
+  ntpStarted = false;
+  ntpConfirmed = false;
+  wasWifiConnected = false;
+
+  WiFi.disconnect(true, true);
+  delay(200);
+  wm.resetSettings();
+  delay(200);
+
+  wifiPortalActive = false;
+  startWifiSetupPortal();
+}
+
+// Non-blocking serial command reader ("resetwifi")
+void checkSerialCommands() {
+  while (Serial.available() > 0) {
+    char c = (char)Serial.read();
+    if (c == '\n' || c == '\r') {
+      serialInputBuffer.trim();
+      serialInputBuffer.toLowerCase();
+      if (serialInputBuffer == "resetwifi") {
+        Serial.println("Serial command 'resetwifi' received!");
+        clearSavedWifiAndStartPortal();
+      } else if (serialInputBuffer.length() > 0) {
+        Serial.print("Unknown command: ");
+        Serial.println(serialInputBuffer);
+        Serial.println("Type 'resetwifi' to clear saved WiFi.");
+      }
+      serialInputBuffer = "";
+    } else if (serialInputBuffer.length() < 64) {
+      serialInputBuffer += c;
+    }
   }
-  Serial.println();
-  if (getEpochMs() == 0) {
-    Serial.println("NTP sync timed out (will retry in loop).");
-    return false;
-  }
-  Serial.println("NTP time synced!");
-  return true;
 }
 
 void setupFirebase() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("Skipping Firebase login: WiFi is not connected.");
+    return;
+  }
   if (getEpochMs() == 0) {
     Serial.println("Skipping Firebase login: NTP time is not synced yet.");
     nextFirebaseAttemptMs = millis() + FIREBASE_RETRY_INTERVAL_MS;
     return;
   }
 
+  Serial.println("Step 3: Starting Firebase login...");
   Serial.print("Firebase DB host: ");
   Serial.println(FIREBASE_DATABASE_URL);
-  Serial.println("Signing in to Firebase with device email & password...");
 
   // Correct Mobizt order: api_key, database_url, user email/password, token callback, begin, reconnectWiFi
   config.api_key = FIREBASE_API_KEY;
@@ -190,10 +273,6 @@ void setupFirebase() {
   Firebase.begin(&config, &auth);
   Firebase.reconnectWiFi(true);
   firebaseReady = true;
-
-  bool readyNow = Firebase.ready();
-  Serial.print("Firebase.ready() at startup: ");
-  Serial.println(readyNow ? "true" : "false");
 }
 
 // Read MQ-135 gas sensor averaged over 20 samples (10 ms apart) to reduce ADC noise
@@ -250,14 +329,8 @@ void handleTareButton() {
       if (scale.is_ready()) {
         scale.tare();
         Serial.println("Tare button pressed -> Scale zeroed!");
-        if (oledReady) {
-          display.clearDisplay();
-          display.setTextSize(1);
-          display.setCursor(18, 26);
-          display.println("Scale Zeroed!");
-          display.display();
-          delay(800);
-        }
+        showOledMessage("Scale Zeroed!");
+        delay(600);
       } else {
         Serial.println("Tare pressed, but HX711 not ready.");
       }
@@ -265,11 +338,99 @@ void handleTareButton() {
   }
 }
 
+void drawOledStatusAndSensors(bool wifiConnected, bool fbSignedIn) {
+  if (!oledReady) return;
+
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+
+  if (wifiPortalActive) {
+    // Show clear setup instructions while still showing live sensor values below
+    display.setCursor(0, 0);
+    display.println("WiFi lost - join");
+    display.setCursor(0, 9);
+    display.println("RasoiSakhi-Setup");
+    display.setCursor(0, 18);
+    display.println("to set up");
+    display.drawLine(0, 28, 127, 28, SSD1306_WHITE);
+
+    display.setCursor(0, 31);
+    display.print("T:");
+    if (!isnan(lastTempC)) { display.print(lastTempC, 1); display.print("C "); }
+    else { display.print("-- "); }
+    display.print("H:");
+    if (!isnan(lastHumidityPct)) { display.print(lastHumidityPct, 0); display.println("%"); }
+    else { display.println("--"); }
+
+    display.setCursor(0, 41);
+    display.print("Gas:");
+    display.println(lastGasRaw);
+
+    display.setCursor(0, 51);
+    display.print("Wt:");
+    if (lastLoadReady) { display.print(lastWeightG, 1); display.println("g"); }
+    else { display.println("ERR"); }
+
+    display.display();
+    return;
+  }
+
+  // Normal header: WiFi status ("WiFi OK" or "WiFi: connecting...") or "Login error"
+  display.setCursor(0, 0);
+  if (firebaseLoginError) {
+    display.print("RS  Login error");
+  } else if (wifiConnected) {
+    display.print("WiFi OK");
+    display.setCursor(98, 0);
+    display.print(fbSignedIn ? "F:OK" : "F:--");
+  } else {
+    display.print("WiFi: connecting...");
+  }
+
+  display.drawLine(0, 11, 127, 11, SSD1306_WHITE);
+
+  display.setCursor(0, 16);
+  display.print("Temp: ");
+  if (!isnan(lastTempC)) {
+    display.print(lastTempC, 1);
+    display.println(" C");
+  } else {
+    display.println("--");
+  }
+
+  display.setCursor(0, 27);
+  display.print("Humidity: ");
+  if (!isnan(lastHumidityPct)) {
+    display.print(lastHumidityPct, 1);
+    display.println(" %");
+  } else {
+    display.println("--");
+  }
+
+  display.setCursor(0, 38);
+  display.print("Gas Raw: ");
+  display.println(lastGasRaw);
+
+  display.setCursor(0, 49);
+  display.print("Weight: ");
+  if (lastLoadReady) {
+    display.print(lastWeightG, 2);
+    display.println(" g");
+  } else {
+    display.println("ERROR");
+  }
+
+  display.display();
+}
+
 // ----------------------------
 // SETUP
 // ----------------------------
 void setup() {
   Serial.begin(115200);
+  Serial.println("\n=== RASOISAKHI BOOT ===");
+  Serial.println("Tip: Type 'resetwifi' in Serial Monitor anytime to clear saved WiFi.");
 
   // Tare button uses internal pull-up (press connects GPIO to GND)
   pinMode(TARE_BUTTON_PIN, INPUT_PULLUP);
@@ -287,19 +448,39 @@ void setup() {
     Serial.println("OLED not detected!");
   } else {
     oledReady = true;
-    display.clearDisplay();
-    display.setTextColor(SSD1306_WHITE);
-    display.setTextSize(1);
-    display.setCursor(15, 15);
-    display.println("RASOISAKHI");
-    display.setCursor(10, 32);
-    display.println("Remove all weight...");
-    display.display();
+    showOledMessage("RASOISAKHI", "Remove all weight...");
   }
 
-  // Zero Load Cell (3-second window to keep scale empty)
-  Serial.println("Remove all weight from load cell...");
-  delay(3000);
+  // Check if Tare button is held for 10 seconds at boot to clear saved WiFi
+  bool forceWifiReset = false;
+  if (digitalRead(TARE_BUTTON_PIN) == LOW) {
+    Serial.println("Tare button held at boot. Keep holding for 10 seconds to clear saved WiFi...");
+    unsigned long holdStart = millis();
+    while (digitalRead(TARE_BUTTON_PIN) == LOW) {
+      unsigned long heldMs = millis() - holdStart;
+      int secsLeft = max(0, (int)((BOOT_WIFI_RESET_HOLD_MS - heldMs + 999) / 1000));
+      if (oledReady) {
+        display.clearDisplay();
+        display.setTextSize(1);
+        display.setCursor(0, 16);
+        display.println("Hold to reset WiFi:");
+        display.setCursor(0, 32);
+        display.print(secsLeft);
+        display.println(" seconds left...");
+        display.display();
+      }
+      if (heldMs >= BOOT_WIFI_RESET_HOLD_MS) {
+        forceWifiReset = true;
+        break;
+      }
+      delay(100);
+    }
+  }
+
+  // Zero Load Cell (short 2-second window to keep scale empty)
+  Serial.println("Zeroing load cell...");
+  showOledMessage("RASOISAKHI", "Zeroing scale...");
+  delay(2000);
 
   if (scale.is_ready()) {
     scale.set_scale(LOADCELL_CALIBRATION_FACTOR);
@@ -309,242 +490,220 @@ void setup() {
     Serial.println("HX711 Not Detected!");
   }
 
-  // Connect to Wi-Fi via WiFiManager (creates "RasoiSakhi-Setup" hotspot if no WiFi saved)
   WiFi.mode(WIFI_STA);
-  WiFiManager wm;
-  wm.setConfigPortalTimeout(180); // 3-minute timeout so sensors still run offline if skipped
 
-  // Optional: hold the Tare button while powering on to clear saved WiFi
-  if (digitalRead(TARE_BUTTON_PIN) == LOW) {
-    Serial.println("Tare button held at boot -> Resetting saved WiFi...");
-    if (oledReady) {
-      display.clearDisplay();
-      display.setCursor(10, 24);
-      display.println("Resetting WiFi...");
-      display.display();
-    }
-    wm.resetSettings();
-    delay(1000);
+  if (forceWifiReset) {
+    clearSavedWifiAndStartPortal();
+    Serial.println("RasoiSakhi System Ready (setup hotspot active)!");
+    return;
   }
 
-  if (oledReady) {
-    display.clearDisplay();
-    display.setCursor(15, 10);
-    display.println("RASOISAKHI");
-    display.setCursor(6, 28);
-    display.println("WiFi Setup Hotspot:");
-    display.setCursor(10, 42);
-    display.println("RasoiSakhi-Setup");
-    display.display();
+  // Step 1: Try saved WiFi for up to 20 seconds at boot
+  Serial.println("Step 1: Connecting to saved WiFi (20s timeout)...");
+  showOledMessage("RASOISAKHI", "WiFi: connecting...");
+  WiFi.begin();
+
+  unsigned long bootWaitStart = millis();
+  while (WiFi.status() != WL_CONNECTED && (millis() - bootWaitStart < WIFI_BOOT_TIMEOUT_MS)) {
+    checkSerialCommands();
+    if (wifiPortalActive) break; // User typed resetwifi during boot
+    delay(250);
+    Serial.print(".");
   }
+  Serial.println();
 
-  Serial.println("Connecting to WiFi (or starting RasoiSakhi-Setup portal)...");
-  bool connected = wm.autoConnect("RasoiSakhi-Setup");
-
-  if (connected && WiFi.status() == WL_CONNECTED) {
-    Serial.println("\nWiFi Connected!");
-    Serial.print("IP Address: ");
+  if (WiFi.status() == WL_CONNECTED) {
+    wasWifiConnected = true;
+    Serial.print("Step 1: WiFi OK! IP: ");
     Serial.println(WiFi.localIP());
+    showOledMessage("RASOISAKHI", "WiFi OK", "Syncing NTP time...");
 
-    // 2) Wait for India NTP time (UTC+5:30) before Firebase sign-up
-    syncNtpTime();
-    setupFirebase();
-  } else {
-    Serial.println("\nWiFi Setup timed out! Running sensors offline...");
+    // Step 2: Start NTP time sync (non-blocking check continues in loop)
+    Serial.println("Step 2: Requesting NTP time (IST, UTC+5:30)...");
+    configTime(GMT_OFFSET_SEC, DAYLIGHT_OFFSET_SEC, "pool.ntp.org", "time.nist.gov");
+    ntpStarted = true;
+    lastNtpAttemptMs = millis();
+  } else if (!wifiPortalActive) {
+    Serial.println("WiFi not connected after 20s -> starting non-blocking setup hotspot.");
+    wifiDisconnectedSinceMs = millis();
+    startWifiSetupPortal();
   }
 
   Serial.println("RasoiSakhi System Ready!");
 }
 
 // ----------------------------
-// MAIN LOOP
+// MAIN LOOP (non-blocking)
 // ----------------------------
 void loop() {
+  unsigned long nowMs = millis();
+
+  // 1. Always keep serial commands, tare button, and WiFiManager portal responsive
+  checkSerialCommands();
   handleTareButton();
+  if (wifiPortalActive) {
+    wm.process();
+  }
 
   bool wifiConnected = (WiFi.status() == WL_CONNECTED);
 
-  // Auto-reconnect WiFi without restarting if it drops (uses saved credentials)
-  if (!wifiConnected && (millis() - lastWifiRetryMs >= WIFI_RETRY_INTERVAL_MS)) {
-    lastWifiRetryMs = millis();
-    Serial.println("WiFi dropped. Attempting reconnect...");
-    WiFi.reconnect();
-  }
-
-  // Sync NTP if WiFi came back after being offline during setup
-  if (wifiConnected && getEpochMs() == 0) {
-    configTime(GMT_OFFSET_SEC, DAYLIGHT_OFFSET_SEC, "pool.ntp.org", "time.nist.gov");
-  }
-
-  // Read DHT22
-  float temperature = dht.readTemperature();
-  float humidity = dht.readHumidity();
-
-  // Read MQ135 (20-sample average, 10ms apart)
-  int gasValue = readSmoothedGasRaw();
-
-  // Read Load Cell
-  float weight = 0.0;
-  bool loadReady = scale.is_ready();
-  if (loadReady) {
-    weight = scale.get_units(10);
-  }
-
-  // ----------------------------
-  // SERIAL MONITOR
-  // ----------------------------
-  Serial.println("\n--- RASOISAKHI DATA ---");
-
+  // 2. Track WiFi state transitions & reconnect / hotspot fallback
   if (wifiConnected) {
-    Serial.print("WiFi: Connected (");
-    Serial.print(WiFi.localIP());
-    Serial.print(" | RSSI: ");
-    Serial.print(WiFi.RSSI());
-    Serial.println(" dBm)");
-  } else {
-    Serial.println("WiFi: Disconnected");
-  }
-
-  if (!isnan(temperature)) {
-    Serial.print("Temperature: ");
-    Serial.print(temperature, 1);
-    Serial.println(" C");
-  } else {
-    Serial.println("Temperature: Sensor Error");
-  }
-
-  if (!isnan(humidity)) {
-    Serial.print("Humidity: ");
-    Serial.print(humidity, 1);
-    Serial.println(" %");
-  } else {
-    Serial.println("Humidity: Sensor Error");
-  }
-
-  Serial.print("MQ135 Raw: ");
-  Serial.println(gasValue);
-
-  if (loadReady) {
-    Serial.print("Weight: ");
-    Serial.print(weight, 2);
-    Serial.println(" g");
-  } else {
-    Serial.println("HX711 not ready");
-  }
-
-  // ----------------------------
-  // FIREBASE UPLOADS (30s latest, 5m history)
-  // ----------------------------
-  unsigned long nowMs = millis();
-
-  if (wifiConnected && !firebaseReady && (long)(nowMs - nextFirebaseAttemptMs) >= 0) {
-    // Enforce at least 30s cooldown (or 10m after login error) before retrying
-    nextFirebaseAttemptMs = nowMs + FIREBASE_RETRY_INTERVAL_MS;
-    if (firebaseLoginError) {
-      firebaseLoginError = false;
-      Serial.println("Login pause ended. Retrying Firebase email/password sign-in...");
-    }
-    setupFirebase();
-  }
-
-  bool fbSignedIn =
-      wifiConnected &&
-      firebaseReady &&
-      !firebaseLoginError &&
-      Firebase.ready();
-
-  if (!fbSignedIn) {
-    Serial.println("Skipping Firebase upload: Firebase.ready() is false.");
-  } else {
-    if (nowMs - lastLatestUploadMs >= UPLOAD_LATEST_INTERVAL_MS || lastLatestUploadMs == 0) {
-      FirebaseJson json;
-      if (buildReadingsJson(json, temperature, humidity, gasValue, weight, loadReady)) {
-        lastLatestUploadMs = nowMs;
-        if (Firebase.RTDB.updateNode(&fbdo, "/readings/latest", &json)) {
-          Serial.println("UPLOAD OK: /readings/latest");
-        } else {
-          Serial.print("UPLOAD FAILED (/readings/latest) | HTTP ");
-          Serial.print(fbdo.httpCode());
-          Serial.print(" | Reason: ");
-          Serial.println(fbdo.errorReason());
-        }
+    if (!wasWifiConnected) {
+      wasWifiConnected = true;
+      wifiDisconnectedSinceMs = 0;
+      Serial.print("Step 1: WiFi OK! IP: ");
+      Serial.println(WiFi.localIP());
+      if (wifiPortalActive) {
+        wm.stopConfigPortal();
+        wifiPortalActive = false;
+        Serial.println("Setup hotspot closed (WiFi connected).");
       }
     }
+  } else {
+    if (wasWifiConnected) {
+      wasWifiConnected = false;
+      wifiDisconnectedSinceMs = nowMs;
+      lastWifiRetryMs = nowMs;
+      Serial.println("WiFi connection lost! Will try reconnecting every 30s.");
+    } else if (wifiDisconnectedSinceMs == 0) {
+      wifiDisconnectedSinceMs = nowMs;
+    }
 
-    if (nowMs - lastHistoryUploadMs >= UPLOAD_HISTORY_INTERVAL_MS || lastHistoryUploadMs == 0) {
-      FirebaseJson json;
-      if (buildReadingsJson(json, temperature, humidity, gasValue, weight, loadReady)) {
-        lastHistoryUploadMs = nowMs;
-        if (Firebase.RTDB.pushJSON(&fbdo, "/readings/history", &json)) {
-          Serial.println("UPLOAD OK: /readings/history");
-        } else {
-          Serial.print("UPLOAD FAILED (/readings/history) | HTTP ");
-          Serial.print(fbdo.httpCode());
-          Serial.print(" | Reason: ");
-          Serial.println(fbdo.errorReason());
-        }
+    if (!wifiPortalActive) {
+      if (nowMs - lastWifiRetryMs >= WIFI_RETRY_INTERVAL_MS) {
+        lastWifiRetryMs = nowMs;
+        Serial.println("WiFi lost -> Attempting reconnect...");
+        WiFi.reconnect();
+      }
+      if (nowMs - wifiDisconnectedSinceMs >= WIFI_LOST_PORTAL_MS) {
+        Serial.println("WiFi failed for 3 minutes -> Starting setup hotspot.");
+        startWifiSetupPortal();
       }
     }
   }
 
-  // ----------------------------
-  // OLED DISPLAY
-  // ----------------------------
-  if (oledReady) {
-    display.clearDisplay();
-    display.setTextSize(1);
-    display.setTextColor(SSD1306_WHITE);
-
-    // Header + Wi-Fi & Firebase status
-    display.setCursor(0, 0);
-    if (firebaseLoginError) {
-      display.print("RS");
-      display.setCursor(58, 0);
-      display.print("Login error");
-    } else {
-      display.print("RASOISAKHI");
-      display.setCursor(74, 0);
-      display.print(wifiConnected ? "W:OK" : "W:--");
-      display.print(" ");
-      display.print(fbSignedIn ? "F:OK" : "F:--");
+  // 3. Step 2 & Step 3: Only start NTP after WiFi, and Firebase login after NTP is ready
+  if (wifiConnected) {
+    if (!ntpStarted || (getEpochMs() == 0 && (nowMs - lastNtpAttemptMs >= NTP_RETRY_INTERVAL_MS))) {
+      ntpStarted = true;
+      lastNtpAttemptMs = nowMs;
+      Serial.println("Step 2: Requesting NTP time (IST, UTC+5:30)...");
+      configTime(GMT_OFFSET_SEC, DAYLIGHT_OFFSET_SEC, "pool.ntp.org", "time.nist.gov");
     }
 
-    display.drawLine(0, 12, 127, 12, SSD1306_WHITE);
-
-    display.setCursor(0, 17);
-    display.print("Temp: ");
-    if (!isnan(temperature)) {
-      display.print(temperature, 1);
-      display.println(" C");
-    } else {
-      display.println("--");
+    if (!ntpConfirmed && getEpochMs() > 0) {
+      ntpConfirmed = true;
+      Serial.println("Step 2: NTP time ready!");
     }
 
-    display.setCursor(0, 27);
-    display.print("Humidity: ");
-    if (!isnan(humidity)) {
-      display.print(humidity, 1);
-      display.println(" %");
-    } else {
-      display.println("--");
+    if (ntpConfirmed && !firebaseReady && (long)(nowMs - nextFirebaseAttemptMs) >= 0) {
+      nextFirebaseAttemptMs = nowMs + FIREBASE_RETRY_INTERVAL_MS;
+      if (firebaseLoginError) {
+        firebaseLoginError = false;
+        Serial.println("Login pause ended. Retrying Firebase email/password sign-in...");
+      }
+      setupFirebase();
     }
-
-    display.setCursor(0, 37);
-    display.print("Gas Raw: ");
-    display.println(gasValue);
-
-    display.setCursor(0, 47);
-    display.print("Weight: ");
-    if (loadReady) {
-      display.print(weight, 2);
-      display.println(" g");
-    } else {
-      display.println("ERROR");
-    }
-
-    display.drawLine(0, 58, 127, 58, SSD1306_WHITE);
-    display.display();
   }
 
-  delay(2000); // DHT22 requires at least 2 seconds between reads
+  // 4. Read sensors & update OLED every 2 seconds (never blocks the loop)
+  if (nowMs - lastSensorReadMs >= SENSOR_READ_INTERVAL_MS || lastSensorReadMs == 0) {
+    lastSensorReadMs = nowMs;
+
+    lastTempC = dht.readTemperature();
+    lastHumidityPct = dht.readHumidity();
+    lastGasRaw = readSmoothedGasRaw();
+    lastLoadReady = scale.is_ready();
+    if (lastLoadReady) {
+      lastWeightG = scale.get_units(5);
+    }
+
+    // Print sensor summary to Serial Monitor
+    Serial.println("\n--- RASOISAKHI DATA ---");
+    if (wifiConnected) {
+      Serial.print("WiFi: OK (");
+      Serial.print(WiFi.localIP());
+      Serial.print(" | RSSI: ");
+      Serial.print(WiFi.RSSI());
+      Serial.println(" dBm)");
+    } else if (wifiPortalActive) {
+      Serial.print("WiFi: Lost (Hotspot active: ");
+      Serial.print(SETUP_HOTSPOT_NAME);
+      Serial.println(")");
+    } else {
+      Serial.println("WiFi: Connecting...");
+    }
+
+    if (!isnan(lastTempC)) {
+      Serial.print("Temperature: ");
+      Serial.print(lastTempC, 1);
+      Serial.println(" C");
+    } else {
+      Serial.println("Temperature: Sensor Error");
+    }
+
+    if (!isnan(lastHumidityPct)) {
+      Serial.print("Humidity: ");
+      Serial.print(lastHumidityPct, 1);
+      Serial.println(" %");
+    } else {
+      Serial.println("Humidity: Sensor Error");
+    }
+
+    Serial.print("MQ135 Raw: ");
+    Serial.println(lastGasRaw);
+
+    if (lastLoadReady) {
+      Serial.print("Weight: ");
+      Serial.print(lastWeightG, 2);
+      Serial.println(" g");
+    } else {
+      Serial.println("HX711 not ready");
+    }
+
+    // Upload to Firebase (30s latest, 5m history)
+    bool fbSignedIn =
+        wifiConnected &&
+        ntpConfirmed &&
+        firebaseReady &&
+        !firebaseLoginError &&
+        Firebase.ready();
+
+    if (fbSignedIn) {
+      if (nowMs - lastLatestUploadMs >= UPLOAD_LATEST_INTERVAL_MS || lastLatestUploadMs == 0) {
+        FirebaseJson json;
+        if (buildReadingsJson(json, lastTempC, lastHumidityPct, lastGasRaw, lastWeightG, lastLoadReady)) {
+          lastLatestUploadMs = nowMs;
+          if (Firebase.RTDB.updateNode(&fbdo, "/readings/latest", &json)) {
+            Serial.println("UPLOAD OK: /readings/latest");
+          } else {
+            Serial.print("UPLOAD FAILED (/readings/latest) | HTTP ");
+            Serial.print(fbdo.httpCode());
+            Serial.print(" | Reason: ");
+            Serial.println(fbdo.errorReason());
+          }
+        }
+      }
+
+      if (nowMs - lastHistoryUploadMs >= UPLOAD_HISTORY_INTERVAL_MS || lastHistoryUploadMs == 0) {
+        FirebaseJson json;
+        if (buildReadingsJson(json, lastTempC, lastHumidityPct, lastGasRaw, lastWeightG, lastLoadReady)) {
+          lastHistoryUploadMs = nowMs;
+          if (Firebase.RTDB.pushJSON(&fbdo, "/readings/history", &json)) {
+            Serial.println("UPLOAD OK: /readings/history");
+          } else {
+            Serial.print("UPLOAD FAILED (/readings/history) | HTTP ");
+            Serial.print(fbdo.httpCode());
+            Serial.print(" | Reason: ");
+            Serial.println(fbdo.errorReason());
+          }
+        }
+      }
+    }
+
+    drawOledStatusAndSensors(wifiConnected, fbSignedIn);
+  }
+
+  delay(20); // Short yield so WiFiManager portal, Serial, and Tare button stay snappy
 }

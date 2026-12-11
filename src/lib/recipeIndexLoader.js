@@ -37,13 +37,13 @@ async function readFromIndexedDb() {
   }
 }
 
-async function writeToIndexedDb(recipes) {
+async function writeToIndexedDb(recipes, signature = '') {
   try {
     const db = await openCacheDb();
     await new Promise((resolve) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      store.put({ recipes, savedAt: Date.now() }, CACHE_KEY);
+      store.put({ recipes, signature, savedAt: Date.now() }, CACHE_KEY);
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     });
@@ -52,19 +52,37 @@ async function writeToIndexedDb(recipes) {
   }
 }
 
+function getResponseSignature(res) {
+  const etag = res.headers.get('etag') || '';
+  const len = res.headers.get('content-length') || '';
+  const mod = res.headers.get('last-modified') || '';
+  return `${etag}|${len}|${mod}`;
+}
+
 /**
- * Loads public/data/recipeIndex.json once and caches it in IndexedDB.
+ * Loads public/data/recipeIndex.json and caches it in IndexedDB.
+ * Checks file headers so updates to recipeIndex.json appear automatically.
  * Returns { recipes, notFound, fromCache }.
  */
 export async function loadRecipeIndex({ forceRefresh = false } = {}) {
-  if (!forceRefresh) {
-    const cached = await readFromIndexedDb();
-    if (
-      cached &&
-      Array.isArray(cached.recipes) &&
-      cached.recipes.length > 0 &&
-      Date.now() - (cached.savedAt || 0) < CACHE_TTL_MS
-    ) {
+  const cached = !forceRefresh ? await readFromIndexedDb() : null;
+  const cacheValid =
+    cached &&
+    Array.isArray(cached.recipes) &&
+    cached.recipes.length > 0 &&
+    Date.now() - (cached.savedAt || 0) < CACHE_TTL_MS;
+
+  if (cacheValid && cached.signature) {
+    try {
+      const head = await fetch('/data/recipeIndex.json', {
+        method: 'HEAD',
+        cache: 'no-cache',
+      });
+      if (head.ok && getResponseSignature(head) === cached.signature) {
+        return { recipes: cached.recipes, notFound: false, fromCache: true };
+      }
+    } catch {
+      // Offline: return valid cached copy
       return { recipes: cached.recipes, notFound: false, fromCache: true };
     }
   }
@@ -81,11 +99,11 @@ export async function loadRecipeIndex({ forceRefresh = false } = {}) {
     if (!Array.isArray(data)) {
       return { recipes: [], notFound: true, fromCache: false };
     }
-    await writeToIndexedDb(data);
+    await writeToIndexedDb(data, getResponseSignature(res));
     return { recipes: data, notFound: false, fromCache: false };
   } catch {
     // If offline but cached data exists (even stale), use it
-    const stale = await readFromIndexedDb();
+    const stale = cached || (await readFromIndexedDb());
     if (stale && Array.isArray(stale.recipes)) {
       return { recipes: stale.recipes, notFound: false, fromCache: true };
     }

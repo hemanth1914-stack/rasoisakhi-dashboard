@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bug, Camera, ClipboardPaste, ImagePlus, RefreshCw, Video, X } from 'lucide-react';
+import {
+  AlertCircle,
+  Bug,
+  Camera,
+  ChevronDown,
+  ClipboardPaste,
+  ImagePlus,
+  RefreshCw,
+  Video,
+  X,
+} from 'lucide-react';
 import {
   cropThumbnailFromBox,
   preparePhotoForIdentify,
 } from '../lib/imageUtils.js';
 import { auth } from '../lib/firebase.js';
 import CheckItemsPopup from '../components/CheckItemsPopup.jsx';
+import Toast from '../components/Toast.jsx';
 
 export default function ScanPage({ onGoToFoodList }) {
   const cameraInputRef = useRef(null);
@@ -21,7 +32,6 @@ export default function ScanPage({ onGoToFoodList }) {
   const [popupOpen, setPopupOpen] = useState(false);
   const [toast, setToast] = useState('');
 
-  // Debug mode (off by default)
   const [debugMode, setDebugMode] = useState(false);
   const [debugInfo, setDebugInfo] = useState({
     imageSize: '',
@@ -282,7 +292,11 @@ export default function ScanPage({ onGoToFoodList }) {
       if (debugMode) {
         console.log(
           '[Scan Debug] Cropped items ready for CheckItemsPopup:',
-          enriched.map((i) => ({ name: i.name, confidence: i.confidence, thumbLen: i.thumbnail?.length }))
+          enriched.map((i) => ({
+            name: i.name,
+            confidence: i.confidence,
+            thumbLen: i.thumbnail?.length,
+          }))
         );
       }
 
@@ -301,30 +315,32 @@ export default function ScanPage({ onGoToFoodList }) {
   }
 
   return (
-    <div className="space-y-4">
-      <section className="rs-card p-6 text-center sm:p-8">
-        <div className="flex items-center justify-between gap-2">
-          <div className="w-16" aria-hidden="true" />
-          <h1 className="text-2xl font-bold text-[#16181D]">Scan Food</h1>
-          <button
-            type="button"
-            onClick={() => setDebugMode((v) => !v)}
-            aria-pressed={debugMode}
-            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-              debugMode
-                ? 'bg-[#4C8DF6] text-white'
-                : 'bg-[#E8E8EB] text-[#4A5568]'
-            }`}
-          >
-            <Bug size={14} />
-            Debug
-          </button>
+    <div className="space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="mk-page-title">Scan Food</h1>
+          <p className="mt-1 text-[13px] font-medium text-[var(--mk-text-secondary)]">
+            Snap, upload, or paste a photo of groceries or leftovers
+          </p>
         </div>
-        <p className="mt-1 text-sm text-[#5B6472]">
-          Snap a photo of groceries or leftovers and Rasoi-Sakhi will identify them.
-        </p>
 
-        {/* Hidden file inputs */}
+        <button
+          type="button"
+          onClick={() => setDebugMode((v) => !v)}
+          aria-pressed={debugMode}
+          className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[12px] border px-3.5 py-2 text-[13px] font-medium transition ${
+            debugMode
+              ? 'border-[var(--mk-accent)] bg-[var(--mk-accent-soft)] text-[var(--mk-accent)]'
+              : 'border-[var(--mk-border)] bg-[var(--mk-surface)] text-[var(--mk-text-secondary)] hover:bg-[var(--mk-surface-raised)]'
+          }`}
+        >
+          <Bug size={15} strokeWidth={1.75} />
+          Debug
+        </button>
+      </div>
+
+      <section className="mk-card p-6 text-center sm:p-8">
         <input
           ref={cameraInputRef}
           type="file"
@@ -341,9 +357,8 @@ export default function ScanPage({ onGoToFoodList }) {
           className="hidden"
         />
 
-        {/* Live camera preview (laptops / HTTPS) */}
         {cameraOpen && (
-          <div className="mt-5 overflow-hidden rounded-[24px] bg-black">
+          <div className="mb-6 overflow-hidden rounded-[16px] border border-[var(--mk-border-strong)] bg-[var(--mk-bg)]">
             <video
               ref={videoRef}
               autoPlay
@@ -351,148 +366,194 @@ export default function ScanPage({ onGoToFoodList }) {
               muted
               className="max-h-80 w-full object-cover"
             />
-            <div className="flex items-center justify-center gap-3 bg-[#16181D] p-3">
+            <div className="flex items-center justify-center gap-3 border-t border-[var(--mk-border)] bg-[var(--mk-surface)] p-3">
               <button
                 type="button"
                 onClick={captureFromLiveVideo}
                 disabled={identifying}
-                className="min-h-[44px] cursor-pointer rounded-full bg-[#4C8DF6] px-6 py-2 text-sm font-semibold text-white transition hover:brightness-105"
+                className="mk-btn-primary cursor-pointer px-6 py-2 text-[13px]"
               >
                 Capture
               </button>
               <button
                 type="button"
                 onClick={stopLiveCamera}
-                className="flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full bg-[#3A414C] px-4 py-2 text-sm font-semibold text-white"
+                className="mk-btn-outline flex cursor-pointer items-center gap-1.5 px-4 py-2 text-[13px]"
               >
-                <X size={16} />
+                <X size={16} strokeWidth={1.75} />
                 Close
               </button>
             </div>
           </div>
         )}
 
-        {/* Big round Take Photo button */}
-        <div className="mt-7 flex flex-col items-center">
+        {/* Camera viewfinder card with corner brackets */}
+        <div className="relative mx-auto max-w-md overflow-hidden rounded-[16px] border border-[var(--mk-border-strong)] bg-[var(--mk-bg)]/85 p-6 sm:p-8">
+          {/* Corner brackets */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-3 left-3 h-6 w-6 rounded-tl-[6px] border-t-2 border-l-2 border-[var(--mk-accent)]/70"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-3 right-3 h-6 w-6 rounded-tr-[6px] border-t-2 border-r-2 border-[var(--mk-accent)]/70"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-3 left-3 h-6 w-6 rounded-bl-[6px] border-b-2 border-l-2 border-[var(--mk-accent)]/70"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3 bottom-3 h-6 w-6 rounded-br-[6px] border-r-2 border-b-2 border-[var(--mk-accent)]/70"
+          />
+
+          {/* Subtle animated scanning line while identifying */}
+          {identifying && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-4 inset-y-4 overflow-hidden"
+            >
+              <div className="mk-scan-line h-0.5 w-full bg-[var(--mk-accent)]/80 shadow-[0_0_12px_var(--mk-accent)]" />
+            </div>
+          )}
+
+          {/* Big round gold shutter button */}
+          <div className="relative z-10 flex flex-col items-center py-3">
+            <button
+              type="button"
+              disabled={identifying}
+              onClick={() => cameraInputRef.current?.click()}
+              className="flex h-32 w-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-full border-4 border-[var(--mk-bg)] bg-[var(--mk-accent)] text-[var(--mk-accent-text)] shadow-[0_0_0_2px_var(--mk-accent)] transition duration-150 hover:brightness-105 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
+            >
+              <Camera size={32} strokeWidth={1.75} />
+              <span className="text-[14px] font-semibold">
+                {identifying ? 'Scanning…' : 'Take photo'}
+              </span>
+            </button>
+
+            {identifying ? (
+              <p className="mt-4 animate-pulse text-[13px] font-semibold text-[var(--mk-accent)]">
+                Identifying your food...
+              </p>
+            ) : (
+              <p className="mt-4 text-[12px] font-medium text-[var(--mk-text-secondary)]">
+                Place food on a plain background in good light.
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Secondary buttons */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
             disabled={identifying}
-            onClick={() => cameraInputRef.current?.click()}
-            className="flex h-36 w-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-full bg-gradient-to-br from-[#4C8DF6] to-[#6B88F8] text-white shadow-[0_14px_30px_rgba(76,141,246,0.35)] transition active:scale-95 disabled:cursor-wait disabled:opacity-70"
+            onClick={() => uploadInputRef.current?.click()}
+            className="mk-btn-outline flex cursor-pointer items-center gap-2 px-4 py-2 text-[13px]"
           >
-            <Camera size={36} strokeWidth={2} />
-            <span className="text-sm font-bold">
-              {identifying ? 'Scanning…' : 'Take photo'}
-            </span>
+            <ImagePlus size={16} strokeWidth={1.75} />
+            Upload photo
           </button>
-
-          {identifying && (
-            <p className="mt-4 animate-pulse text-sm font-semibold text-[#4C8DF6]">
-              Identifying your food...
-            </p>
-          )}
-        </div>
-
-        {/* Secondary buttons: Live preview (laptop) + Upload photo + Paste photo */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           {!cameraOpen && (
             <button
               type="button"
               disabled={identifying}
               onClick={startLiveCamera}
-              className="rs-pill-btn flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
+              className="mk-btn-outline flex cursor-pointer items-center gap-2 px-4 py-2 text-[13px]"
             >
-              <Video size={16} />
+              <Video size={16} strokeWidth={1.75} />
               Live camera
             </button>
           )}
           <button
             type="button"
             disabled={identifying}
-            onClick={() => uploadInputRef.current?.click()}
-            className="rs-pill-btn flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
-          >
-            <ImagePlus size={16} />
-            Upload photo
-          </button>
-          <button
-            type="button"
-            disabled={identifying}
             onClick={handlePasteButton}
-            className="rs-pill-btn flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
+            className="mk-btn-outline flex cursor-pointer items-center gap-2 px-4 py-2 text-[13px]"
           >
-            <ClipboardPaste size={16} />
+            <ClipboardPaste size={16} strokeWidth={1.75} />
             Paste photo
           </button>
         </div>
 
-        <p className="mt-3 text-xs text-[#6B7280]">
+        <p className="mt-3 text-[12px] text-[var(--mk-text-muted)]">
           Tip: You can also paste an image directly with Cmd+V / Ctrl+V.
         </p>
 
         {/* Friendly error + Retry */}
         {errorMsg && (
-          <div className="mt-5 rounded-2xl bg-[#FBE0E0] p-4 text-left text-sm text-[#B42318]">
-            <p className="font-medium">{errorMsg}</p>
+          <div className="mt-5 flex flex-wrap items-start justify-between gap-3 rounded-[12px] border border-[var(--mk-status-spoilt)]/30 bg-[var(--mk-status-spoilt-bg)] p-4 text-left text-[13px] text-[var(--mk-status-spoilt)]">
+            <div className="flex min-w-0 flex-1 items-start gap-2.5">
+              <AlertCircle size={17} strokeWidth={1.75} className="mt-0.5 shrink-0" />
+              <p className="font-medium">{errorMsg}</p>
+            </div>
             {lastPrepared && (
               <button
                 type="button"
                 disabled={identifying}
                 onClick={() => identifyPhoto(lastPrepared)}
-                className="mt-3 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#16181D] shadow-sm transition hover:brightness-95"
+                className="mk-btn-outline inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-[12px]"
               >
-                <RefreshCw size={13} />
+                <RefreshCw size={13} strokeWidth={1.75} />
                 Retry
               </button>
             )}
           </div>
         )}
 
-        {/* Debug Panel */}
+        {/* Collapsible Debug Panel */}
         {debugMode && (
-          <div className="mt-5 space-y-2 rounded-2xl bg-[#16181D] p-4 text-left text-xs text-[#E8E8EB]">
-            <div className="font-bold text-[#4C8DF6]">Scan Debug Log</div>
-            <div>
-              <span className="text-[#9AA4B2]">Image sent:</span>{' '}
-              {debugInfo.imageSize || '—'}
-            </div>
-            <div>
-              <span className="text-[#9AA4B2]">/api/identify HTTP:</span>{' '}
-              {debugInfo.httpStatus || '—'}
-            </div>
-            <div>
-              <span className="text-[#9AA4B2]">Firebase path:</span>{' '}
-              {debugInfo.savePath || (auth?.currentUser ? `/users/${auth.currentUser.uid}/items` : 'Not logged in')}
-            </div>
-            <div>
-              <span className="text-[#9AA4B2]">Save result:</span>{' '}
-              {debugInfo.saveResult || '—'}
-            </div>
-            {debugInfo.error && (
-              <div className="text-[#FCA5A5]">
-                <span className="text-[#9AA4B2]">Error:</span> {debugInfo.error}
-              </div>
-            )}
-            {debugInfo.rawJson && (
+          <details
+            open
+            className="mt-5 rounded-[12px] border border-[var(--mk-border)] bg-[var(--mk-bg)] text-left"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[12px] font-semibold text-[var(--mk-accent)]">
+              <span className="flex items-center gap-1.5">
+                <Bug size={14} strokeWidth={1.75} />
+                Scan Debug Log
+              </span>
+              <ChevronDown size={15} strokeWidth={1.75} />
+            </summary>
+            <div className="space-y-1.5 border-t border-[var(--mk-border)] px-4 py-3 font-mono text-[12px] text-[var(--mk-text-secondary)]">
               <div>
-                <div className="text-[#9AA4B2]">Gemini raw JSON:</div>
-                <pre className="mt-1 max-h-40 overflow-auto rounded-xl bg-black/40 p-2 text-[11px]">
-                  {debugInfo.rawJson}
-                </pre>
+                <span className="text-[var(--mk-text-muted)]">Image sent:</span>{' '}
+                <span className="tabular-nums">{debugInfo.imageSize || '—'}</span>
               </div>
-            )}
-          </div>
+              <div>
+                <span className="text-[var(--mk-text-muted)]">/api/identify HTTP:</span>{' '}
+                <span className="tabular-nums">{debugInfo.httpStatus || '—'}</span>
+              </div>
+              <div className="break-all">
+                <span className="text-[var(--mk-text-muted)]">Firebase path:</span>{' '}
+                {debugInfo.savePath ||
+                  (auth?.currentUser
+                    ? `/users/${auth.currentUser.uid}/items`
+                    : 'Not logged in')}
+              </div>
+              <div>
+                <span className="text-[var(--mk-text-muted)]">Save result:</span>{' '}
+                {debugInfo.saveResult || '—'}
+              </div>
+              {debugInfo.error && (
+                <div className="text-[var(--mk-status-spoilt)]">
+                  <span className="text-[var(--mk-text-muted)]">Error:</span>{' '}
+                  {debugInfo.error}
+                </div>
+              )}
+              {debugInfo.rawJson && (
+                <div>
+                  <div className="text-[var(--mk-text-muted)]">Gemini raw JSON:</div>
+                  <pre className="mt-1 max-h-40 overflow-auto rounded-[8px] border border-[var(--mk-border)] bg-[var(--mk-surface)] p-2.5 font-mono text-[11px] text-[var(--mk-text-primary)]">
+                    {debugInfo.rawJson}
+                  </pre>
+                </div>
+              )}
+            </div>
+          </details>
         )}
       </section>
 
-      {toast && (
-        <div
-          role="status"
-          className="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit rounded-full bg-[#16181D]/90 px-5 py-2.5 text-xs font-semibold text-white shadow-lg"
-        >
-          {toast}
-        </div>
-      )}
+      <Toast message={toast} variant="success" onClose={() => setToast('')} />
 
       <CheckItemsPopup
         open={popupOpen}

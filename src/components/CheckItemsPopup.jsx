@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 import { addDaysToYMD, addItems, addToShopping, lookupShelfLife } from '../lib/db.js';
 import { auth } from '../lib/firebase.js';
 import ItemEditDialog from './ItemEditDialog.jsx';
@@ -129,22 +130,36 @@ export default function CheckItemsPopup({
   return (
     <>
       <div
-        className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+        className="mk-backdrop fixed inset-0 z-40 flex items-center justify-center p-4"
         onClick={() => !busy && onClose?.()}
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="rs-slide-up w-full max-w-lg rounded-[30px] bg-white p-6 shadow-[0_20px_50px_rgba(16,32,52,0.28)]"
+          className="mk-modal mk-slide-up flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden"
         >
-          <h2 className="text-xl font-bold tracking-tight text-[#16181D]">
-            {titleText}
-          </h2>
-          <p className="mt-1 text-xs text-[#5B6472]">
-            Tap any item to edit its name, category, or expiry.
-          </p>
+          {/* Header */}
+          <div className="flex items-start justify-between gap-3 border-b border-[var(--mk-border)] px-6 py-4">
+            <div className="min-w-0">
+              <h2 className="mk-section-title">{titleText}</h2>
+              <p className="mt-0.5 text-[13px] text-[var(--mk-text-secondary)]">
+                Tap any item to edit its name, category, or expiry.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onClose}
+              aria-label="Close popup"
+              className="mk-btn-ghost flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px]"
+            >
+              <X size={18} strokeWidth={1.75} />
+            </button>
+          </div>
 
-          {/* Horizontal scrollable squircle thumbnails */}
-          <div className="mt-4 flex gap-3.5 overflow-x-auto pb-2">
+          {/* Content */}
+          <div className="flex-1 overflow-y-auto px-6 py-5">
+          {/* Horizontal scrollable thumbnails */}
+          <div className="flex gap-3 overflow-x-auto pb-2">
             {draftItems.map((item, idx) => {
               const needsCheck = !item.confirmed;
               return (
@@ -155,8 +170,10 @@ export default function CheckItemsPopup({
                   className="group flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 focus:outline-none"
                 >
                   <div
-                    className={`rs-squircle relative flex h-20 w-20 items-center justify-center overflow-hidden bg-[#F4F4F6] shadow-sm transition-transform duration-150 group-active:scale-95 ${
-                      needsCheck ? 'ring-2 ring-[#F28C28]' : ''
+                    className={`relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-[12px] border bg-[var(--mk-surface-raised)] transition active:scale-[0.98] ${
+                      needsCheck
+                        ? 'border-[var(--mk-status-spoiling)]'
+                        : 'border-[var(--mk-border)] group-hover:border-[var(--mk-border-strong)]'
                     }`}
                   >
                     {item.thumbnail ? (
@@ -171,12 +188,12 @@ export default function CheckItemsPopup({
                       </span>
                     )}
                     {needsCheck && (
-                      <span className="absolute inset-x-1 bottom-1 rounded-full bg-[#F28C28] px-1.5 py-0.5 text-center text-[9px] font-bold text-white">
+                      <span className="absolute inset-x-1 bottom-1 rounded-[6px] bg-[var(--mk-status-spoiling)] px-1 py-0.5 text-center text-[10px] font-semibold text-[var(--mk-accent-text)]">
                         Check this
                       </span>
                     )}
                   </div>
-                  <span className="line-clamp-1 w-full text-center text-xs font-medium text-[#3A414C]">
+                  <span className="line-clamp-1 w-full text-center text-[12px] font-medium text-[var(--mk-text-primary)]">
                     {item.name}
                   </span>
                 </button>
@@ -185,7 +202,7 @@ export default function CheckItemsPopup({
           </div>
 
           {unconfirmedCount > 0 && !errorMsg && (
-            <p className="mt-2 text-xs font-semibold text-[#9A4A0B]">
+            <p className="mt-2 text-[12px] font-medium text-[var(--mk-status-soon)]">
               {unconfirmedCount} item{unconfirmedCount === 1 ? '' : 's'} marked
               &ldquo;Check this&rdquo; — tap to confirm before saving.
             </p>
@@ -194,37 +211,38 @@ export default function CheckItemsPopup({
           {errorMsg && (
             <p
               role="alert"
-              className="mt-2 rounded-xl bg-[#FBE0E0] p-2.5 text-xs font-medium text-[#B42318]"
+              className="mt-2 rounded-[12px] border border-[var(--mk-status-spoilt)]/30 bg-[var(--mk-status-spoilt-bg)] p-2.5 text-[12px] font-medium text-[var(--mk-status-spoilt)]"
             >
               {errorMsg}
             </p>
           )}
+          </div>
 
-          {/* Three pill buttons */}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          {/* Footer */}
+          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[var(--mk-border)] bg-[var(--mk-surface-raised)]/50 px-6 py-4">
             <button
               type="button"
               disabled={busy}
               onClick={onClose}
-              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
+              className="mk-btn-ghost cursor-pointer px-4 py-2 text-[13px]"
             >
               Close
             </button>
             <button
               type="button"
-              disabled={busy || draftItems.length === 0 || unconfirmedCount > 0}
-              onClick={handleGoToFoodList}
-              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={busy || draftItems.length === 0}
+              onClick={handleAddToShopping}
+              className="mk-btn-outline cursor-pointer px-4 py-2 text-[13px] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {busy ? 'Saving…' : 'Go to food list'}
+              Add to shopping list
             </button>
             <button
               type="button"
-              disabled={busy || draftItems.length === 0}
-              onClick={handleAddToShopping}
-              className="rs-pill-btn cursor-pointer px-5 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={busy || draftItems.length === 0 || unconfirmedCount > 0}
+              onClick={handleGoToFoodList}
+              className="mk-btn-primary cursor-pointer px-5 py-2 text-[13px] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Add to shopping list
+              {busy ? 'Saving…' : 'Go to food list'}
             </button>
           </div>
         </div>

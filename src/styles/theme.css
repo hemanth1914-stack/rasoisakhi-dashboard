@@ -1,0 +1,74 @@
+:root {
+  /* Core Surfaces */
+  --mk-bg: #12100e;
+  --mk-bg-glow: rgba(76, 195, 138, 0.05);
+  --mk-surface: #1b1815;
+  --mk-surface-raised: #25211d;
+  --mk-surface-hover: #2d2823;
+  --mk-border: rgba(245, 238, 230, 0.08);
+  --mk-border-strong: rgba(245, 238, 230, 0.16);
+
+  /* Typography */
+  --mk-text-primary: #f5eee6;
+  --mk-text-secondary: #b8aea3;
+  --mk-text-muted: #7e756c;
+
+  /* Accent (Turmeric Gold) */
+  --mk-accent: #e9b44c;
+  --mk-accent-text: #1a1208;
+  --mk-accent-soft: rgba(233, 180, 76, 0.14);
+  --mk-hero-gradient: linear-gradient(135deg, rgba(76, 195, 138, 0.14) 0%, #1b1815 55%, rgba(233, 180, 76, 0.14) 100%);
+
+  /* Status Colours (food & sensor status only, always with icon + text) */
+  --mk-status-fresh: #4cc38a;
+  --mk-status-fresh-bg: rgba(76, 195, 138, 0.14);
+  --mk-status-soon: #f2c14e;
+  --mk-status-soon-bg: rgba(242, 193, 78, 0.14);
+  --mk-status-spoiling: #f08a4b;
+  --mk-status-spoiling-bg: rgba(240, 138, 75, 0.14);
+  --mk-status-spoilt: #e5484d;
+  --mk-status-spoilt-bg: rgba(229, 72, 77, 0.14);
+
+  /* Sensor Chart Colours */
+  --mk-chart-temp: #f08a4b;
+  --mk-chart-humidity: #7fb69e;
+  --mk-chart-gas: #e9b44c;
+  --mk-chart-weight: #f5eee6;
+
+  /* Radius Scale */
+  --mk-radius-chip: 8px;
+  --mk-radius-control: 12px;
+  --mk-radius-card: 16px;
+  --mk-radius-modal: 20px;
+
+  /* Modal & Dropdown Shadow */
+  --mk-shadow-overlay: 0 20px 50px rgba(0, 0, 0, 0.65);
+
+  /* Spacing & Layout */
+  --mk-sidebar-width: 240px;
+  --mk-content-max: 1200px;
+}
+
+@theme {
+  --font-sans: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-mk-bg: var(--mk-bg);
+  --color-mk-surface: var(--mk-surface);
+  --color-mk-raised: var(--mk-surface-raised);
+  --color-mk-hover: var(--mk-surface-hover);
+  --color-mk-border: var(--mk-border);
+  --color-mk-border-strong: var(--mk-border-strong);
+  --color-mk-text: var(--mk-text-primary);
+  --color-mk-text-sec: var(--mk-text-secondary);
+  --color-mk-text-muted: var(--mk-text-muted);
+  --color-mk-accent: var(--mk-accent);
+  --color-mk-accent-text: var(--mk-accent-text);
+  --color-mk-accent-soft: var(--mk-accent-soft);
+  --color-mk-fresh: var(--mk-status-fresh);
+  --color-mk-fresh-bg: var(--mk-status-fresh-bg);
+  --color-mk-soon: var(--mk-status-soon);
+  --mk-soon-bg: var(--mk-status-soon-bg);
+  --color-mk-spoiling: var(--mk-status-spoiling);
+  --color-mk-spoiling-bg: var(--mk-status-spoiling-bg);
+  --color-mk-spoilt: var(--mk-status-spoilt);
+  --color-mk-spoilt-bg: var(--mk-status-spoilt-bg);
+}

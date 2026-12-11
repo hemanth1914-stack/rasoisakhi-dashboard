@@ -1,14 +1,49 @@
 import { useRef } from 'react';
-import { Check } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Clock,
+} from 'lucide-react';
+import { getDaysLeft } from '../lib/freshness.js';
 
-const CATEGORY_TILE_BG = {
-  'Fruits & Vegetables': 'bg-[#DDF0E4]',
-  'Dairy & Eggs': 'bg-[#E4E7FB]',
-  Drinks: 'bg-[#DCEEFB]',
-  'Meat & Seafood': 'bg-[#FBE0E0]',
-  'Cooked & Leftovers': 'bg-[#FCE7D6]',
-  Pantry: 'bg-[#F7F0DC]',
-};
+function getStatusChip(freshness, expiryDate) {
+  const daysLeft = getDaysLeft(expiryDate);
+
+  if (freshness === 'spoilt') {
+    return {
+      label: 'Expired',
+      icon: AlertCircle,
+      colorClass: 'text-[var(--mk-status-spoilt)] bg-[var(--mk-status-spoilt-bg)]',
+    };
+  }
+  if (freshness === 'likely-spoiling') {
+    return {
+      label: 'Likely spoiling',
+      icon: AlertTriangle,
+      colorClass: 'text-[var(--mk-status-spoiling)] bg-[var(--mk-status-spoiling-bg)]',
+    };
+  }
+  if (freshness === 'use-soon') {
+    return {
+      label: daysLeft === 0 ? 'Today' : 'Use soon',
+      icon: Clock,
+      colorClass: 'text-[var(--mk-status-soon)] bg-[var(--mk-status-soon-bg)]',
+    };
+  }
+
+  const label =
+    daysLeft === null
+      ? 'Fresh'
+      : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`;
+
+  return {
+    label,
+    icon: CheckCircle2,
+    colorClass: 'text-[var(--mk-status-fresh)] bg-[var(--mk-status-fresh-bg)]',
+  };
+}
 
 export default function FoodTile({
   item,
@@ -22,11 +57,8 @@ export default function FoodTile({
   const longPressedRef = useRef(false);
   const startPosRef = useRef({ x: 0, y: 0 });
 
-  const tileBg = CATEGORY_TILE_BG[item.category] || 'bg-[#F7F0DC]';
-  const showExpiryDot =
-    freshness === 'use-soon' ||
-    freshness === 'likely-spoiling' ||
-    freshness === 'spoilt';
+  const chip = getStatusChip(freshness, item.expiryDate);
+  const StatusIcon = chip.icon;
 
   function clearTimer() {
     if (timerRef.current) {
@@ -73,13 +105,14 @@ export default function FoodTile({
       onContextMenu={(e) => e.preventDefault()}
       onClick={handleClick}
       aria-pressed={selectionMode ? selected : undefined}
-      className="group flex w-full cursor-pointer flex-col items-center gap-1.5 select-none focus:outline-none"
+      className={`group flex w-full cursor-pointer flex-col overflow-hidden rounded-[16px] border bg-[var(--mk-surface)] text-left transition duration-150 select-none active:scale-[0.98] ${
+        selected
+          ? 'border-[var(--mk-accent)] ring-1 ring-[var(--mk-accent)]'
+          : 'border-[var(--mk-border)] hover:border-[var(--mk-border-strong)] hover:bg-[var(--mk-surface-hover)]'
+      }`}
     >
-      <div
-        className={`rs-squircle relative flex aspect-square w-full items-center justify-center overflow-hidden shadow-[0_4px_12px_rgba(20,38,60,0.14)] transition-transform duration-150 group-active:scale-95 ${tileBg} ${
-          selected ? 'ring-2 ring-white ring-offset-2 ring-offset-[#6B88A6]' : ''
-        }`}
-      >
+      {/* 4:3 Image / Emoji area */}
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--mk-surface-raised)]">
         {item.thumbnail ? (
           <img
             src={item.thumbnail}
@@ -88,47 +121,45 @@ export default function FoodTile({
             draggable={false}
           />
         ) : (
-          <span
-            className="text-4xl leading-none sm:text-[42px]"
-            aria-hidden="true"
-          >
-            {item.emoji || '🥗'}
-          </span>
+          <div className="flex h-full w-full items-center justify-center">
+            <span className="text-4xl leading-none" aria-hidden="true">
+              {item.emoji || '🥗'}
+            </span>
+          </div>
         )}
 
-        {/* Top-left selection checkbox (07 & 11 reference) */}
+        {/* Selection mode rounded-square checkbox */}
         {selectionMode && (
           <span
-            className={`absolute top-1.5 left-1.5 flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
+            className={`absolute top-2.5 left-2.5 flex h-6 w-6 items-center justify-center rounded-[6px] border transition-colors ${
               selected
-                ? 'bg-white text-[#16181D] shadow-sm'
-                : 'border-[1.5px] border-white/90 bg-[#3A414C]/65'
+                ? 'border-[var(--mk-accent)] bg-[var(--mk-accent)] text-[var(--mk-accent-text)]'
+                : 'border-[var(--mk-border-strong)] bg-[var(--mk-bg)]/80 text-transparent'
             }`}
           >
-            {selected && <Check size={14} strokeWidth={3} />}
+            <Check size={14} strokeWidth={2.5} />
           </span>
-        )}
-
-        {/* Top-right dot for use-soon / likely-spoiling / spoilt */}
-        {showExpiryDot && (
-          <span
-            title={
-              freshness === 'spoilt'
-                ? 'Spoilt / Expired'
-                : freshness === 'likely-spoiling'
-                ? 'Likely spoiling'
-                : 'Use soon'
-            }
-            className={`absolute top-2 right-2 h-2.5 w-2.5 rounded-full ring-2 ring-white/80 ${
-              freshness === 'spoilt' ? 'bg-[#D92D20]' : 'bg-[#F28C28]'
-            }`}
-          />
         )}
       </div>
 
-      <span className="line-clamp-1 w-full text-center text-xs font-medium text-white drop-shadow-[0_1px_2px_rgba(16,32,52,0.35)]">
-        {item.name}
-      </span>
+      {/* Card body */}
+      <div className="flex flex-1 flex-col justify-between gap-2 p-3.5">
+        <div>
+          <h3 className="line-clamp-1 text-[15px] font-semibold text-[var(--mk-text-primary)]">
+            {item.name}
+          </h3>
+          <p className="mt-0.5 line-clamp-1 text-[13px] font-medium text-[var(--mk-text-muted)]">
+            {item.category}
+          </p>
+        </div>
+
+        <span
+          className={`mk-chip tabular-nums inline-flex w-fit items-center gap-1.5 px-2 py-1 text-[12px] font-semibold ${chip.colorClass}`}
+        >
+          <StatusIcon size={13} strokeWidth={1.75} />
+          {chip.label}
+        </span>
+      </div>
     </button>
   );
 }

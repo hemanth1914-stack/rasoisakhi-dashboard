@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, Trash2, X } from 'lucide-react';
 import { addDaysToYMD, lookupShelfLife } from '../lib/db.js';
 import { getDaysLeft } from '../lib/freshness.js';
 import shelfLifeData from '../data/shelfLife.json';
@@ -65,17 +65,21 @@ export default function ItemEditDialog({
   const daysLeft = trackExpiry ? getDaysLeft(expiryDate) : null;
 
   let daysLeftLabel = '';
-  let daysLeftColor = 'text-[#6B7280]';
+  let daysLeftColor = 'text-[var(--mk-status-fresh)]';
+  let DaysIcon = CheckCircle2;
   if (daysLeft !== null) {
     if (daysLeft < 0) {
       daysLeftLabel = `${Math.abs(daysLeft)} day${Math.abs(daysLeft) === 1 ? '' : 's'} overdue`;
-      daysLeftColor = 'text-[#D92D20] font-semibold';
+      daysLeftColor = 'text-[var(--mk-status-spoilt)] font-semibold';
+      DaysIcon = AlertTriangle;
     } else if (daysLeft === 0) {
       daysLeftLabel = 'Expires today';
-      daysLeftColor = 'text-[#F28C28] font-semibold';
+      daysLeftColor = 'text-[var(--mk-status-soon)] font-semibold';
+      DaysIcon = Clock;
     } else if (daysLeft <= 2) {
       daysLeftLabel = `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`;
-      daysLeftColor = 'text-[#F28C28] font-semibold';
+      daysLeftColor = 'text-[var(--mk-status-soon)] font-semibold';
+      DaysIcon = Clock;
     } else {
       daysLeftLabel = `${daysLeft} days left`;
     }
@@ -116,19 +120,37 @@ export default function ItemEditDialog({
     });
   }
 
+  const dialogTitle = item.id ? 'Edit item' : item.name ? 'Review item' : 'Add item';
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+      className="mk-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={() => !saving && onCancel?.()}
     >
       <form
         onSubmit={handleSave}
         onClick={(e) => e.stopPropagation()}
-        className="rs-slide-up max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-[30px] bg-white p-6 shadow-[0_20px_50px_rgba(16,32,52,0.28)]"
+        className="mk-modal mk-slide-up flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden"
       >
-        {/* Top row: squircle thumbnail + underlined editable name */}
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--mk-border)] px-6 py-4">
+          <h2 className="mk-section-title">{dialogTitle}</h2>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={onCancel}
+            aria-label="Close dialog"
+            className="mk-btn-ghost flex h-9 w-9 cursor-pointer items-center justify-center rounded-[10px]"
+          >
+            <X size={18} strokeWidth={1.75} />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto px-6 py-5">
+        {/* Top row: thumbnail + editable name */}
         <div className="flex items-center gap-4">
-          <div className="rs-squircle flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden bg-[#E8E8EB] shadow-sm">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[var(--mk-border)] bg-[var(--mk-surface-raised)]">
             {item.thumbnail ? (
               <img
                 src={item.thumbnail}
@@ -142,7 +164,7 @@ export default function ItemEditDialog({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <label htmlFor="edit-item-name" className="sr-only">
+            <label htmlFor="edit-item-name" className="mk-overline block">
               Item name
             </label>
             <input
@@ -162,22 +184,20 @@ export default function ItemEditDialog({
                 }
               }}
               placeholder="Search or type item name"
-              className="w-full border-b border-[#9AA4B2] bg-transparent pb-1.5 text-lg font-medium text-[#16181D] focus:border-[#4C8DF6] focus:outline-none"
+              className="mk-input mt-1.5 w-full px-3.5 text-[15px] font-medium"
             />
           </div>
         </div>
 
-        {/* Searchable list of common foods from shelfLife.json */}
+        {/* Searchable list of common foods */}
         {showFoodPicker && matchingFoods.length > 0 && (
-          <div className="mt-3 rounded-2xl bg-[#F4F4F6] p-2.5">
+          <div className="mt-3 rounded-[12px] border border-[var(--mk-border)] bg-[var(--mk-surface-raised)] p-2.5">
             <div className="mb-1.5 flex items-center justify-between px-1">
-              <span className="text-[11px] font-semibold text-[#5B6472]">
-                Quick pick from common foods
-              </span>
+              <span className="mk-overline">Quick pick</span>
               <button
                 type="button"
                 onClick={() => setShowFoodPicker(false)}
-                className="text-[11px] font-semibold text-[#4C8DF6]"
+                className="cursor-pointer text-[12px] font-medium text-[var(--mk-accent)]"
               >
                 Hide
               </button>
@@ -188,7 +208,7 @@ export default function ItemEditDialog({
                   key={food.key}
                   type="button"
                   onClick={() => handlePickCommonFood(food)}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#16181D] shadow-xs hover:bg-[#E8E8EB]"
+                  className="mk-chip inline-flex cursor-pointer items-center gap-1 border border-[var(--mk-border)] bg-[var(--mk-surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--mk-text-primary)] hover:border-[var(--mk-accent)]"
                 >
                   <span>{food.emoji}</span>
                   <span>{food.label}</span>
@@ -200,19 +220,15 @@ export default function ItemEditDialog({
 
         {/* Form rows */}
         <div className="mt-5 space-y-4">
-          {/* Category */}
           <div>
-            <label
-              htmlFor="edit-item-category"
-              className="block text-xs font-medium text-[#6B7280]"
-            >
+            <label htmlFor="edit-item-category" className="mk-overline block">
               Category
             </label>
             <select
               id="edit-item-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="mt-1 w-full cursor-pointer bg-transparent text-base font-medium text-[#16181D] focus:outline-none"
+              className="mk-input mt-1.5 w-full cursor-pointer px-3 text-[14px] focus:outline-none"
             >
               {shelfLifeData.categories.map((cat) => (
                 <option key={cat} value={cat}>
@@ -222,50 +238,41 @@ export default function ItemEditDialog({
             </select>
           </div>
 
-          {/* Location */}
-          <div>
-            <label
-              htmlFor="edit-item-location"
-              className="block text-xs font-medium text-[#6B7280]"
-            >
-              Location
-            </label>
-            <select
-              id="edit-item-location"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              className="mt-1 cursor-pointer bg-transparent text-base font-medium text-[#16181D] focus:outline-none"
-            >
-              <option value="Fridge">Fridge</option>
-              <option value="Freezer">Freezer</option>
-              <option value="Door">Door</option>
-            </select>
-          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="edit-item-location" className="mk-overline block">
+                Location
+              </label>
+              <select
+                id="edit-item-location"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                className="mk-input mt-1.5 w-full cursor-pointer px-3 text-[14px] focus:outline-none"
+              >
+                <option value="Fridge">Fridge</option>
+                <option value="Freezer">Freezer</option>
+                <option value="Door">Door</option>
+              </select>
+            </div>
 
-          {/* Entry date */}
-          <div>
-            <label
-              htmlFor="edit-item-entry"
-              className="block text-xs font-medium text-[#6B7280]"
-            >
-              Entry date
-            </label>
-            <input
-              id="edit-item-entry"
-              type="date"
-              value={entryDate}
-              onChange={(e) => setEntryDate(e.target.value)}
-              className="mt-1 cursor-pointer bg-transparent text-base font-medium text-[#16181D] focus:outline-none"
-            />
+            <div>
+              <label htmlFor="edit-item-entry" className="mk-overline block">
+                Entry date
+              </label>
+              <input
+                id="edit-item-entry"
+                type="date"
+                value={entryDate}
+                onChange={(e) => setEntryDate(e.target.value)}
+                className="mk-input tabular-nums mt-1.5 w-full cursor-pointer px-3 text-[13px] focus:outline-none"
+              />
+            </div>
           </div>
 
           {/* Expiration date + toggle */}
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[var(--mk-border)] bg-[var(--mk-surface-raised)] p-3">
             <div className="min-w-0 flex-1">
-              <label
-                htmlFor="edit-item-expiry"
-                className="block text-xs font-medium text-[#6B7280]"
-              >
+              <label htmlFor="edit-item-expiry" className="mk-overline block">
                 Expiration date
               </label>
               {trackExpiry ? (
@@ -275,16 +282,19 @@ export default function ItemEditDialog({
                     type="date"
                     value={expiryDate || ''}
                     onChange={(e) => setExpiryDate(e.target.value)}
-                    className="cursor-pointer bg-transparent text-base font-semibold text-[#4C8DF6] focus:outline-none"
+                    className="tabular-nums cursor-pointer bg-transparent text-[14px] font-semibold text-[var(--mk-accent)] focus:outline-none"
                   />
                   {daysLeftLabel && (
-                    <span className={`text-xs ${daysLeftColor}`}>
+                    <span className={`tabular-nums inline-flex items-center gap-1 text-[12px] ${daysLeftColor}`}>
+                      <DaysIcon size={13} strokeWidth={1.75} />
                       {daysLeftLabel}
                     </span>
                   )}
                 </div>
               ) : (
-                <p className="mt-1 text-sm text-[#9AA4B2]">Not tracked</p>
+                <p className="mt-1 text-[13px] text-[var(--mk-text-muted)]">
+                  Not tracked
+                </p>
               )}
             </div>
 
@@ -295,28 +305,31 @@ export default function ItemEditDialog({
               aria-label="Toggle expiration tracking"
               onClick={() => setTrackExpiry((v) => !v)}
               className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                trackExpiry ? 'bg-[#4C8DF6]' : 'bg-[#D1D5DB]'
+                trackExpiry
+                  ? 'bg-[var(--mk-accent)]'
+                  : 'bg-[var(--mk-surface-hover)]'
               }`}
             >
               <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                className={`inline-block h-5 w-5 transform rounded-full bg-[var(--mk-bg)] shadow transition-transform ${
                   trackExpiry ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
             </button>
           </div>
         </div>
+        </div>
 
-        {/* Cancel / Save (+ optional Remove from batch) */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+        {/* Footer */}
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[var(--mk-border)] bg-[var(--mk-surface-raised)]/50 px-6 py-4">
           {onRemove && (
             <button
               type="button"
               disabled={saving}
               onClick={onRemove}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-[#FBE0E0] px-4 py-2 text-xs font-semibold text-[#B42318] transition hover:brightness-95"
+              className="mr-auto inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[12px] bg-[var(--mk-status-spoilt-bg)] px-3.5 py-2 text-[13px] font-semibold text-[var(--mk-status-spoilt)] transition hover:brightness-110"
             >
-              <Trash2 size={14} />
+              <Trash2 size={15} strokeWidth={1.75} />
               Remove
             </button>
           )}
@@ -324,14 +337,14 @@ export default function ItemEditDialog({
             type="button"
             disabled={saving}
             onClick={onCancel}
-            className="rs-pill-btn cursor-pointer px-6 py-2.5 text-sm text-[#16181D] transition hover:brightness-95"
+            className="mk-btn-outline cursor-pointer px-5 py-2 text-[13px]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="rs-pill-btn cursor-pointer px-7 py-2.5 text-sm text-[#16181D] transition hover:brightness-95 disabled:opacity-50"
+            className="mk-btn-primary cursor-pointer px-6 py-2 text-[13px] disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>

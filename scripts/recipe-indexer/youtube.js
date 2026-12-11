@@ -116,10 +116,26 @@ export async function collectYouTubeVideos(
     console.log(
       `[YouTube Dry Run] ${channels.length} channel(s) configured; ${cachedList.length} video(s) currently cached.`
     );
-    return {
-      videos: cachedList.slice(0, limit),
-      stats,
-    };
+    if (limit === Infinity) {
+      return { videos: cachedList, stats };
+    }
+    const perChannelCap = Math.max(1, Math.ceil(limit / Math.max(1, channels.length)));
+    const balanced = [];
+    const byChannel = new Map();
+    for (const v of cachedList) {
+      const key = v.channelId || v.channelName || 'other';
+      if (!byChannel.has(key)) byChannel.set(key, []);
+      const arr = byChannel.get(key);
+      if (arr.length < perChannelCap) arr.push(v);
+    }
+    for (const arr of byChannel.values()) {
+      for (const v of arr) {
+        if (balanced.length >= limit) break;
+        balanced.push(v);
+      }
+      if (balanced.length >= limit) break;
+    }
+    return { videos: balanced, stats };
   }
 
   if (!apiKey) {
@@ -129,6 +145,10 @@ export async function collectYouTubeVideos(
   }
 
   const collected = [];
+  const perChannelCap =
+    limit < Infinity
+      ? Math.max(1, Math.ceil(limit / Math.max(1, channels.length)))
+      : Infinity;
 
   try {
     for (const ch of channels) {
@@ -216,8 +236,11 @@ export async function collectYouTubeVideos(
         writeJson(CHANNELS_CACHE_FILE, channelsCache);
       }
 
+      const remaining = limit - collected.length;
+      const channelTake =
+        limit < Infinity ? Math.min(perChannelCap, remaining) : videoIds.length;
       const targetIds =
-        limit < Infinity ? videoIds.slice(0, limit - collected.length) : videoIds;
+        limit < Infinity ? videoIds.slice(0, channelTake) : videoIds;
       stats.videosFound += targetIds.length;
 
       // Determine which IDs need videos.list API fetch
